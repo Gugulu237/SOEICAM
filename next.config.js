@@ -6,6 +6,8 @@ const {
 
 /** @type {import("next").NextConfig} */
 const nextConfig = {
+  // Hostinger publishes the generated .next/standalone/server.js entry point.
+  output: "standalone",
   // Keep Flight headers visible so Markdown negotiation never replaces app navigation.
   skipProxyUrlNormalize: true,
   async redirects() {

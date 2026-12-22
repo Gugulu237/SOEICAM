@@ -17,8 +17,10 @@ The catalogue is maintained in `src/lib/products.ts`. Add new product assets und
 
 ## Hostinger deployment
 
-Node.js 22 and 24 are supported. Keep the existing Hostinger Node setting, npm, the build command `npm run build`, and the output directory `.next`.
+Keep the Hostinger Next.js preset, Node.js 22, npm, build command `npm run build` and output directory `.next`. Leave the entry file on automatic detection.
 
-The single `next.config.js` file uses CommonJS and contains no runtime imports. It does not need TypeScript transpilation or Node's experimental TypeScript configuration loader. Production builds use Webpack so Next.js can fall back to the matching `@next/swc-wasm-nodejs` package on build hosts whose glibc cannot load the native SWC binary. Development still uses the default local bundler.
+The build creates `.next/standalone/server.js` and copies `public` and `.next/static` into the standalone package. The server handles enquiries, outlet lookups and Markdown requests. To test the package locally, run `npm run build` followed by `npm start` on port 3010. Set `PORT` and `HOSTNAME` to override the defaults.
+
+Production builds use Webpack so Next.js can fall back to the matching `@next/swc-wasm-nodejs` package on build hosts whose glibc cannot load the native SWC binary. Development still uses the default local bundler.
 
 Commit `package-lock.json` whenever dependency versions change. Do not omit optional dependencies when installing on the build host. If Hostinger restores an old build or compiler cache, clear that cache before redeploying the latest commit.

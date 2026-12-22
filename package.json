@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 3010",
-    "build": "next build --webpack",
-    "start": "next start --hostname 0.0.0.0 --port 3010",
+    "build": "next build --webpack && node scripts/package-standalone.cjs",
+    "start": "node scripts/start-standalone.cjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test scripts/enquiries.test.cjs scripts/outlets.test.cjs scripts/agents.test.cjs scripts/pack-swipe.test.cjs",
     "qa:seo": "node scripts/seo-audit.cjs",
