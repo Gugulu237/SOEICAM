@@ -145,18 +145,64 @@
   }
   :is(.yola-detail-layout, .yola-preview)
     .yola-stage-control[data-zoom="false"]
-    img {
+    :is(img, canvas) {
     rotate: calc(18deg * var(--departure, 0));
   }
 }
 @media screen and (max-width: 740px) and (prefers-reduced-motion: no-preference) {
+  /* Keep the pack moving against a stationary splash on small screens.
+     The full-width mask and wave can stay painted throughout the scroll. */
+  .y-art img {
+    transform: none;
+  }
+  .y-hero-wave {
+    translate: none;
+    scale: none;
+  }
   .y-lift .y-pack {
     transform: translateX(calc(-7% * var(--travel)))
       rotate(calc(11deg - 42deg * var(--travel)))
       scale(calc(1 - 0.22 * var(--travel)));
   }
+  /* Native scrolling avoids a geometry read and a style update on the
+     entire hero every frame. Older browsers retain the transform above. */
+  @supports (view-timeline-inset: 1px 0) and (animation-timeline: --hero) and
+    (animation-range: exit-crossing 0% exit-crossing min(100%, 90dvh)) {
+    .y-hero {
+      view-timeline-name: --hero;
+      view-timeline-inset: var(--header) 0;
+    }
+    .y-lift .y-pack {
+      animation: yola-hero-exit linear both;
+      animation-duration: auto;
+      animation-timeline: --hero;
+      animation-range: exit-crossing 0% exit-crossing min(100%, 90dvh);
+    }
+    @keyframes yola-hero-exit {
+      from {
+        transform: translateX(0) rotate(11deg) scale(1);
+      }
+      to {
+        transform: translateX(-7%) rotate(-31deg) scale(0.78);
+      }
+    }
+  }
   .y-match-pack {
     translate: calc(10% * var(--turn)) calc(-4% * var(--approach, 0));
+  }
+}
+@media screen and (max-width: 740px) {
+  /* Avoid blurring a separate high-DPI surface for each moving pack. */
+  .y-lift .y-pack,
+  .y-match-pack,
+  .yola-lineup-pack img,
+  .yola-tile-art img,
+  .yola-stage-control :is(img, canvas) {
+    filter: none;
+  }
+  .yola-peek-dialog::backdrop {
+    backdrop-filter: none;
+    background: rgb(4 56 104 / 72%);
   }
 }
 
@@ -173,53 +219,15 @@
 .y-next-art {
   opacity: 0;
 }
-@media (prefers-reduced-motion: no-preference) {
-  [data-turning] {
-    --p: var(--pack-progress, 0);
-    --direction: var(--pack-direction, 1);
-    cursor: grabbing;
-    user-select: none;
-  }
-  /* Keep different silhouettes intact when switching formats or sizes. */
-  [data-turning] .pack-face {
-    --spin: calc(var(--direction) * var(--p));
-    --distance: max(var(--spin), calc(-1 * var(--spin)));
-    transform: translateX(calc(62% * var(--spin))) perspective(1250px)
-      rotateY(calc(65deg * var(--spin))) rotateZ(calc(9deg * var(--spin)))
-      scale(calc(1 - 0.38 * var(--distance)));
-    opacity: clamp(0, (0.72 - var(--distance)) * 4, 1);
-    will-change: transform, opacity;
-  }
-  [data-turning] .pack-incoming {
-    --spin: calc(var(--direction) * (var(--p) - 1));
-  }
-  /* On identical shapes, turn the label across the pack in place. */
-  @supports (mask-image: linear-gradient(black, transparent)) {
-    [data-turning="flavour"] .pack-face {
-      --roll: calc(var(--direction) * var(--p) * (1 - var(--p)));
-      --edge-angle: calc(-90deg * var(--direction));
-      --cut: calc(150% - var(--p) * 200%);
-      transform: rotateZ(calc(48deg * var(--roll))) perspective(1800px)
-        rotateY(calc(68deg * var(--spin)));
-      mask-image: linear-gradient(
-        var(--edge-angle),
-        black calc(var(--cut) - 2%),
-        transparent calc(var(--cut) + 7%)
-      );
-      opacity: 1;
-    }
-    [data-turning="flavour"] .pack-incoming {
-      mask-image: linear-gradient(
-        var(--edge-angle),
-        transparent calc(var(--cut) - 7%),
-        black calc(var(--cut) + 2%)
-      );
-    }
-  }
-  .y-hero[data-turning] .y-art {
-    opacity: calc(1 - var(--pack-progress, 0));
-  }
-  .y-hero[data-turning] :is(.y-next-art, .y-next-wash) {
-    opacity: var(--pack-progress, 0);
-  }
+
+[data-turning] {
+  cursor: grabbing;
+  user-select: none;
+}
+.pack-face canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }

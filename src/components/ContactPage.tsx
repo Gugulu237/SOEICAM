@@ -5,7 +5,7 @@ import { useLanguage } from "./SiteShell";
 import Link from "./LocalizedLink";
 import { company, whatsappUrl } from "@/lib/company";
 import { products, categories } from "@/lib/products";
-import { productName, productDisplayName } from "@/lib/product-content";
+import { productName, productDisplayName } from "@/lib/product-labels";
 import {
   customerTypes,
   customerLabels,

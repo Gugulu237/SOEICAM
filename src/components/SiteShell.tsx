@@ -110,6 +110,7 @@ function Header() {
       <div className="header-inner page-container">
         <Link
           href={go("/")}
+          prefetch={false}
           className="brand-lockup"
           aria-label={fr ? "SOEICAM accueil" : "SOEICAM home"}
         >
@@ -135,7 +136,7 @@ function Header() {
             >
               <Link
                 href={go(href)}
-                prefetch={key === "products" ? null : false}
+                prefetch={false}
                 className="nav-link"
                 data-active={active(href)}
                 aria-current={pathname === go(href) ? "page" : undefined}
@@ -162,7 +163,7 @@ function Header() {
                     hidden={open !== "products"}
                   >
                     {ranges.map(([key, f, e, image]) => (
-                      <Link key={key} href={go("/products/category/" + key)}>
+                      <Link key={key} prefetch={false} href={go("/products/category/" + key)}>
                         <Image
                           src={"/brand/products/" + image + ".png"}
                           width={43}
@@ -172,7 +173,7 @@ function Header() {
                         {fr ? f : e}
                       </Link>
                     ))}
-                    <Link href={go("/products")}>{copy.common.viewAll}</Link>
+                    <Link prefetch={false} href={go("/products")}>{copy.common.viewAll}</Link>
                   </div>
                 </>
               )}
@@ -249,7 +250,7 @@ function Header() {
         aria-label={fr ? "Navigation mobile" : "Mobile navigation"}
       >
         {links.map(({ href, key }) => (
-          <Link key={key} href={go(href)} data-active={active(href)}>
+          <Link key={key} prefetch={false} href={go(href)} data-active={active(href)}>
             {labels[key]}
           </Link>
         ))}
@@ -265,7 +266,7 @@ function Footer() {
     <footer className="site-footer">
       <div className="page-container footer-main">
         <div className="footer-brand">
-          <Link href={localizedPath(language, "/")}>
+          <Link prefetch={false} href={localizedPath(language, "/")}>
             <Image
               src="/brand/logos/soeicam.png"
               alt="SOEICAM"
@@ -320,10 +321,10 @@ function Footer() {
         <span>
           © {new Date().getFullYear()} SOEICAM. {copy.footer.rights}
         </span>
-        <Link href={localizedPath(language, "/privacy")}>
+        <Link prefetch={false} href={localizedPath(language, "/privacy")}>
           {fr ? "Confidentialité" : "Privacy"}
         </Link>
-        <Link href={localizedPath(language, "/terms")}>
+        <Link prefetch={false} href={localizedPath(language, "/terms")}>
           {fr ? "Conditions d’utilisation" : "Terms of use"}
         </Link>
       </div>

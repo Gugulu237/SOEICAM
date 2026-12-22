@@ -7,9 +7,18 @@ const tileTimeline =
   CSS.supports(
     "(view-timeline-name: --tile) and (animation-timeline: --tile) and (animation-range-end: entry min(100% + 64px, 52dvh))",
   );
+// Keep tracking available if the user rotates to a wider viewport.
+const mobileHeroTimeline =
+  typeof CSS !== "undefined" &&
+  CSS.supports(
+    "(view-timeline-inset: 1px 0) and (animation-timeline: --hero) and (animation-range: exit-crossing 0% exit-crossing min(100%, 90dvh))",
+  )
+    ? matchMedia("(max-width: 740px)")
+    : null;
 
 type Region = {
   el: HTMLElement;
+  hero: boolean;
   enters: boolean;
   exits: boolean;
 };
@@ -33,7 +42,8 @@ function render() {
 
   // Read only stationary boxes, then apply changed values together. Avoid
   // invalidating a whole card's styles as it exits if it only animates on entry.
-  for (const { el, enters, exits } of nearby) {
+  for (const { el, hero, enters, exits } of nearby) {
+    if (hero && mobileHeroTimeline?.matches) continue;
     const { top, bottom, height } = el.getBoundingClientRect();
     if (!height || top > viewport + 100 || bottom < -100) continue;
     const style = el.style;
@@ -104,6 +114,7 @@ export function followScroll(el: HTMLElement | null) {
 
   const region = {
     el,
+    hero: el.matches?.(".y-hero"),
     enters: !el.matches?.(
       ".y-hero, .yola-lineup, .yola-detail-layout, .yola-preview",
     ),

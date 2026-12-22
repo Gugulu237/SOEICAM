@@ -10,6 +10,8 @@ export default function LocalizedLink({
   const { language } = useLanguage();
   return (
     <Link
+      // Scrolling past a flavour or size shouldn't download its whole route.
+      prefetch={false}
       {...props}
       href={typeof href === "string" ? localizedPath(language, href) : href}
     />

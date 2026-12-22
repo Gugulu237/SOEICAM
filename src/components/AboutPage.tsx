@@ -7,7 +7,7 @@ import FlavourSwatch from "@/components/FlavourSwatch";
 import YolaLogo from "@/components/YolaLogo";
 import { Boxes, Factory, MapPin, Plus, Truck } from "lucide-react";
 import { products } from "@/lib/products";
-import { productName } from "@/lib/product-content";
+import { productName } from "@/lib/product-labels";
 import Link from "./LocalizedLink";
 import { useLanguage } from "./SiteShell";
 import { PackStage } from "./ProductCard";

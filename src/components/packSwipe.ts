@@ -5,7 +5,7 @@ export function swipeAxis(x: number, y: number) {
 }
 
 export function swipeSpan(width: number) {
-  return Math.max(138, Math.min(280, width * 0.5));
+  return Math.max(144, Math.min(300, Math.round(width * 0.55)));
 }
 
 export function completesSwipe(dx: number, span: number, elapsed: number) {

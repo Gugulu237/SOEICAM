@@ -13,7 +13,7 @@ export function brandUrl(src: string, width: number) {
   if (!prefix || !src.startsWith("/brand/") || !sizes) return src;
   const size = sizes.find((w) => w >= width) ?? sizes[sizes.length - 1];
   const name = src.slice(src.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "");
-  const ext = folder === "products" ? "avif" : "webp";
+  const ext = folder === "products" || folder === "logos" ? "avif" : "webp";
   return `${prefix}/${folder}/${name}-${size}.${ext}`;
 }
 
@@ -27,7 +27,7 @@ export default function BrandImage(props: ImageProps) {
   if (typeof src !== "string" || src === failed || brandUrl(src, 320) === src)
     return <Image {...props} />;
   if (src.startsWith("/brand/campaign/flavours/"))
-    return <Image {...props} src={brandUrl(src, 112)} unoptimized />;
+    return <Image {...props} src={brandUrl(src, 96)} unoptimized />;
   // Next's original negotiated image URL remains a fallback for older browsers.
   return <Image {...props} loader={loader} onError={() => setFailed(src)} />;
 }

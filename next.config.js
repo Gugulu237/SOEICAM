@@ -48,8 +48,8 @@ const nextConfig = {
   },
   devIndicators: false,
   images: {
-    imageSizes: [48, 96, 192, 320],
-    deviceSizes: [448, 480, 576, 640, 768, 800, 1080, 1440],
+    imageSizes: [48, 96, 192, 256, 320],
+    deviceSizes: [448, 480, 576, 640, 768, 800, 1080, 1200],
     formats: ["image/avif", "image/webp"],
   },
 };

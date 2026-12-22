@@ -1,4 +1,4 @@
-import { publicAgentTools, runPublicAgentTool } from "./agent-catalogue";
+import { publicAgentTools } from "./agent-tool-definitions";
 
 type BrowserTool = {
   name: string;
@@ -21,6 +21,8 @@ export function registerPublicBrowserTools(context: BrowserModelContext, languag
         ...tool,
         annotations: { readOnlyHint: true },
         execute: async (input) => {
+          // Registration only needs schemas. Load catalogue copy on the first call.
+          const { runPublicAgentTool } = await import("./agent-catalogue");
           const result = runPublicAgentTool(tool.name, input, language);
           return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
         },

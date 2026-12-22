@@ -4,11 +4,12 @@ import { PackFaces, usePackTurn } from "./PackTurn";
 import { followScroll } from "./scrollMotion";
 
 import Image from "@/components/BrandImage";
+import NearMedia from "./NearMedia";
 import { Eye, ZoomIn, ZoomOut } from "lucide-react";
 import { useState } from "react";
 import Link from "./LocalizedLink";
 import { useLanguage } from "./SiteShell";
-import { getProductContent } from "@/lib/product-content";
+import { getProductLabels } from "@/lib/product-labels";
 import { categories, type Product } from "@/lib/products";
 
 export default function ProductCard({
@@ -19,7 +20,7 @@ export default function ProductCard({
   onQuickView?: (product: Product) => void;
 }) {
   const { language, copy } = useLanguage();
-  const content = getProductContent(product, language);
+  const content = getProductLabels(product, language);
   // Bottle names already include the category. Keep that suffix in the
   // heading and style it as the category label instead of repeating it.
   const [title, bottleType] = content.displayName.split(
@@ -34,12 +35,15 @@ export default function ProductCard({
         aria-label={content.name}
       >
         <div ref={followScroll} className="yola-tile-art">
-          <Image
-            src={product.image}
-            alt={content.alt}
-            fill
-            sizes="(max-width: 640px) 34vw, (max-width: 980px) 24vw, 205px"
-          />
+          <NearMedia>
+            <Image
+              src={product.image}
+              alt={content.alt}
+              loading="eager"
+              fill
+              sizes="(max-width: 640px) and (min-resolution: 2.5dppx) 23vw, (max-width: 640px) 34vw, (max-width: 980px) 24vw, 205px"
+            />
+          </NearMedia>
         </div>
         <div className="yola-tile-caption">
           {!bottleType && <span>{categories[language][product.category]}</span>}
@@ -75,7 +79,7 @@ export function PackLineup({ items }: { items: Product[] }) {
         src="/brand/effects/milk-arc.png"
         alt=""
         fill
-        sizes="(max-width: 640px) 100vw, 640px"
+        sizes="(max-width: 640px) and (min-resolution: 2.5dppx) 67vw, (max-width: 640px) 100vw, 640px"
       />
       {items.map((item) => (
         <Link
@@ -86,9 +90,9 @@ export function PackLineup({ items }: { items: Product[] }) {
         >
           <Image
             src={item.image}
-            alt={getProductContent(item, language).alt}
+            alt={getProductLabels(item, language).alt}
             loading="eager"
-            sizes="(max-width: 640px) 31vw, 222px"
+            sizes="(max-width: 640px) and (min-resolution: 2.5dppx) 21vw, (max-width: 640px) 31vw, 222px"
             fill
           />
         </Link>
@@ -121,7 +125,7 @@ export function PackStage({
         className="yola-stage-arc"
         alt=""
         fill
-        sizes="(max-width: 720px) 100vw, 600px"
+        sizes="(max-width: 720px) and (min-resolution: 2.5dppx) 67vw, (max-width: 720px) 100vw, 600px"
       />
       <button
         type="button"
@@ -154,9 +158,9 @@ export function PackStage({
         <PackFaces
           product={product}
           turn={turn}
-          alt={getProductContent(product, language).alt}
+          alt={getProductLabels(product, language).alt}
           fill
-          sizes="(max-width: 720px) 90vw, 570px"
+          sizes="(max-width: 720px) and (min-resolution: 2.5dppx) 60vw, (max-width: 720px) 90vw, 570px"
         />
         <span className="yola-zoom-icon">
           {zoomed ? <ZoomOut size={20} /> : <ZoomIn size={20} />}

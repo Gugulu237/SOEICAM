@@ -293,7 +293,7 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
   touch-action: pan-y pinch-zoom;
 }
 .yola-stage-control:focus-visible { outline: 3px solid var(--green); outline-offset: -5px; border-radius: inherit; }
-.yola-stage-control img {
+.yola-stage-control :is(img, canvas) {
   object-fit: contain;
   padding: 10%;
   transform: rotate(-6deg);
@@ -301,12 +301,12 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
   filter: drop-shadow(0 1.2rem 1rem rgb(4 56 104 / 17%));
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .yola-stage-control[data-zoom="false"]:is(:hover,:focus-visible) img {
+  .yola-stage-control[data-zoom="false"]:is(:hover,:focus-visible) :is(img, canvas) {
     transform: rotate(0) scale(1.06) translateY(-1%);
   }
 }
 .yola-stage-control[data-zoom="true"] { cursor: zoom-out; }
-.yola-stage-control[data-zoom="true"] img {
+.yola-stage-control[data-zoom="true"] :is(img, canvas) {
   transform: scale(1.85);
   transform-origin: var(--zoom-x, 50%) var(--zoom-y, 55%);
 }
@@ -447,7 +447,7 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
   .yola-detail { padding-top: 1rem; }
   .yola-detail-layout { grid-template-columns: 100%; gap: 1.25rem; }
   .yola-detail-layout > .yola-stage { position: relative; top: auto; aspect-ratio: auto; height: clamp(245px,37svh,350px); }
-  .yola-stage-control img { padding: 6%; }
+  .yola-stage-control :is(img, canvas) { padding: 6%; }
   .yola-crumbs { margin-bottom: 1rem; font-size: .8rem; gap: .22rem .45rem; }
   .yola-detail-copy { padding: 0; }
   .yola-swatches { gap: .5rem; }
@@ -473,7 +473,7 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
   .yola-detail-actions .button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .yola-lineup-pack, .yola-lineup-pack img, .yola-stage-control, .yola-stage-control img,
+  .yola-lineup-pack, .yola-lineup-pack img, .yola-stage-control, .yola-stage-control :is(img, canvas),
   .yola-tile-art img, .yola-tile-art::before, .yola-fold svg, .yola-surprise svg {
     transition: none;
     animation: none;

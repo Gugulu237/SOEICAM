@@ -4,6 +4,7 @@ import { PackFaces, usePackTurn } from "./PackTurn";
 import { followScroll } from "./scrollMotion";
 
 import Image from "@/components/BrandImage";
+import NearMedia from "./NearMedia";
 import { useRef, useState, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Play, X } from "lucide-react";
@@ -55,6 +56,10 @@ type Scene = (typeof scenes)[number];
 
 const lineup = scenes.map((s) => s.product);
 
+// The Nature pack in the first range card can reuse the hero download.
+export const heroPackSizes =
+  "(max-width: 740px) and (min-resolution: 2.5dppx) 38vw, (max-width: 740px) 56vw, (max-width: 1350px) 34vw, 490px";
+
 export function Brush() {
   return (
     <svg
@@ -75,11 +80,9 @@ export function Brush() {
 function CampaignArt({
   scene,
   turn,
-  onChange,
 }: {
   scene: Scene;
   turn: ReturnType<typeof usePackTurn>;
-  onChange: () => void;
 }) {
   const { language } = useLanguage();
   const { product } = scene;
@@ -122,7 +125,7 @@ function CampaignArt({
                 <Image
                   src={art.background}
                   fill
-                  sizes="(max-width: 740px) 100vw, (max-width: 1650px) 65vw, 1200px"
+                  sizes="(max-width: 740px) and (min-resolution: 2.5dppx) 67vw, (max-width: 740px) 100vw, (max-width: 1650px) 65vw, 1200px"
                   alt=""
                   loading="eager"
                   draggable={false}
@@ -133,7 +136,9 @@ function CampaignArt({
         <button
           type="button"
           className="y-lift"
-          onClick={onChange}
+          onClick={(e) =>
+            turn.advance(e.currentTarget.closest<HTMLElement>(".y-hero")!)
+          }
           onPointerMove={tilt}
           onPointerLeave={(e) => {
             e.currentTarget.style.removeProperty("--tilt");
@@ -151,7 +156,7 @@ function CampaignArt({
               turn={turn}
               className="y-pack"
               alt={`YOLA ${flavors[language][product.flavor]} · ${categories[language][product.category]} · ${sizeLabels[product.size]}`}
-              sizes="(max-width: 740px) 56vw, (max-width: 1350px) 34vw, 490px"
+              sizes={heroPackSizes}
               preload
             />
           </span>
@@ -193,13 +198,16 @@ export function BreakPhoto() {
 
   return (
     <div className="y-social-pic">
-      <Image
-        src={breakPhoto}
-        alt={breakPhotoAlt[language]}
-        fill
-        sizes="(max-width: 820px) 92vw, (max-width: 1300px) 51vw, 690px"
-        fetchPriority="low"
-      />
+      <NearMedia>
+        <Image
+          src={breakPhoto}
+          loading="eager"
+          alt={breakPhotoAlt[language]}
+          fill
+          sizes="(max-width: 820px) and (min-resolution: 2.5dppx) 61vw, (max-width: 820px) 92vw, (max-width: 1300px) 51vw, 690px"
+          fetchPriority="low"
+        />
+      </NearMedia>
       <button
         ref={trigger}
         type="button"
@@ -334,7 +342,7 @@ export default function Campaign() {
         }
       }}
     >
-      <CampaignArt scene={scene} turn={turn} onChange={() => step(1)} />
+      <CampaignArt scene={scene} turn={turn} />
       <div className="y-hero-in">
         <div className="y-copy">
           <div aria-live="polite" aria-atomic="true">

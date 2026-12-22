@@ -4,6 +4,7 @@ import { PackFaces, usePackTurn } from "./PackTurn";
 import { followScroll } from "./scrollMotion";
 
 import Image, { brandUrl } from "@/components/BrandImage";
+import NearMedia from "./NearMedia";
 
 import { useState, type CSSProperties } from "react";
 import { Dices, Music2, Plus } from "lucide-react";
@@ -15,12 +16,12 @@ import {
   sizeLabels,
   type Product,
 } from "@/lib/products";
-import { getProductContent } from "@/lib/product-content";
+import { getProductLabels } from "@/lib/product-labels";
 import { company } from "@/lib/company";
 import { useLanguage } from "./SiteShell";
 import Link from "./LocalizedLink";
 import HomeDiscovery from "./HomeDiscovery";
-import Campaign, { Brush, BreakPhoto } from "./Campaign";
+import Campaign, { Brush, BreakPhoto, heroPackSizes } from "./Campaign";
 import FlavourSwatch from "./FlavourSwatch";
 import YolaLogo from "./YolaLogo";
 
@@ -79,25 +80,33 @@ function RangeLinks() {
                 {copy.common.discover}
               </span>
             </div>
-            <div
-              className="y-range-packs"
-              aria-hidden="true"
-              style={
-                {
-                  "--arc": `url(${brandUrl("/brand/effects/milk-arc.png", 640)})`,
-                } as CSSProperties
-              }
-            >
-              {packs.map((slug) => (
-                <Image
-                  src={products.find((p) => p.slug === slug)!.image}
-                  alt=""
-                  key={slug}
-                  fill
-                  sizes="(max-width: 740px) 36vw, (max-width: 1360px) 16vw, 206px"
-                />
-              ))}
-            </div>
+            <NearMedia margin={key === "stirred" ? 128 : 300}>
+              <div
+                className="y-range-packs"
+                aria-hidden="true"
+                style={
+                  {
+                    "--arc": `url(${brandUrl("/brand/effects/milk-arc.png", 640)})`,
+                  } as CSSProperties
+                }
+              >
+                {packs.map((slug) => (
+                  <Image
+                    src={products.find((p) => p.slug === slug)!.image}
+                    alt=""
+                    key={slug}
+                    fill
+                    loading="eager"
+                    fetchPriority="low"
+                    sizes={
+                      slug === "stirred-nature-500g"
+                        ? heroPackSizes
+                        : "(max-width: 740px) and (min-resolution: 2.5dppx) 24vw, (max-width: 740px) 36vw, (max-width: 1360px) 16vw, 206px"
+                    }
+                  />
+                ))}
+              </div>
+            </NearMedia>
           </Link>
         ))}
       </div>
@@ -133,7 +142,7 @@ function Match() {
     (a, b) => flavorOrder.indexOf(a.flavor) - flavorOrder.indexOf(b.flavor),
   );
   const turn = usePackTurn(pick, options, setPick);
-  const result = getProductContent(pick, language);
+  const result = getProductLabels(pick, language);
   function choose(next: Mode) {
     const list = pool(next);
     setMode(next);
@@ -215,21 +224,26 @@ function Match() {
           {...turn.events}
           href={"/products/" + pick.slug}
         >
-          <Image
-            className="y-match-splash"
-            sizes="(max-width: 740px) 80vw, 500px"
-            src="/brand/effects/milk-arc.png"
-            width={550}
-            height={360}
-            alt=""
-          />
-          <span className="y-match-pack">
-            <PackFaces
-              product={pick}
-              turn={turn}
-              sizes="(max-width: 650px) 40vw, 238px"
-              alt={result.alt}
+          <NearMedia>
+            <Image
+              className="y-match-splash"
+              loading="eager"
+              sizes="(max-width: 740px) and (min-resolution: 2.5dppx) 54vw, (max-width: 740px) 80vw, 500px"
+              src="/brand/effects/milk-arc.png"
+              width={550}
+              height={360}
+              alt=""
             />
+          </NearMedia>
+          <span className="y-match-pack">
+            <NearMedia>
+              <PackFaces
+                product={pick}
+                turn={turn}
+                sizes="(max-width: 650px) and (min-resolution: 2.5dppx) 27vw, (max-width: 650px) 40vw, 238px"
+                alt={result.alt}
+              />
+            </NearMedia>
           </span>
           <span className="y-match-name" aria-live="polite">
             <strong>

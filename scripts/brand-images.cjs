@@ -30,17 +30,19 @@ module.exports = async function buildBrandImages() {
       const dir = path.join(root, prefix, folder);
       await fs.mkdir(dir, { recursive: true });
       for (const width of widths[folder]) {
-        const product = folder === "products";
-        const ext = product ? ".avif" : ".webp";
+        const logo = folder === "logos";
+        const ext = folder === "products" || logo ? ".avif" : ".webp";
         const out = path.join(dir, name.replace(/\.[^.]+$/, "-" + width + ext));
         if (await fs.stat(out).catch(() => null)) continue;
-        const quality =
-          folder === "logos" ? 89 : folder === "campaign" ? 76 : 81;
         const image = sharp(input).resize({ width });
-        const data = product
-          ? await image.avif({ quality: 51, effort: 3 }).toBuffer()
+        // Keep fine lettering crisp on the enlarged product view. Use
+        // smaller files for tiles, flavour samples and decorative splashes.
+        const data = ext === ".avif"
+          ? await image
+              .avif({ quality: logo ? 58 : width <= 320 ? 44 : 48, effort: 3 })
+              .toBuffer()
           : await image
-              .webp({ quality, alphaQuality: 84, effort: 4 })
+              .webp({ quality: width > 800 ? 74 : 69, alphaQuality: 72, effort: 4 })
               .toBuffer();
         await fs.writeFile(out, data);
       }

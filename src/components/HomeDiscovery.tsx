@@ -1,6 +1,6 @@
 "use client";
 import { products } from "@/lib/products";
-import { getProductContent } from "@/lib/product-content";
+import { productDisplayName } from "@/lib/product-labels";
 import Link from "./LocalizedLink";
 import { useLanguage } from "./SiteShell";
 export default function HomeDiscovery() {
@@ -77,7 +77,7 @@ export default function HomeDiscovery() {
               const product = products.find((p) => p.slug === slug)!;
               return (
                 <Link key={slug} href={"/products/" + slug}>
-                  {getProductContent(product, language).displayName}
+                  {productDisplayName(product, language)}
                 </Link>
               );
             })}

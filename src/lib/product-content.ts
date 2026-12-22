@@ -1,5 +1,7 @@
-import { categories, flavors, sizeLabels } from "./products";
+import { getProductLabels } from "./product-labels";
 import type { Language, Product } from "./products";
+
+export { productName, productDisplayName } from "./product-labels";
 
 type Copy = {
   short: string;
@@ -592,37 +594,17 @@ export const productContent: Record<string, Pair> = {
   },
 };
 
-export function productName(product: Product, language: Language) {
-  if (language === "en")
-    return `YOLA ${flavors.en[product.flavor]} ${product.category === "drinkable" ? "drinking yogurt" : "stirred yogurt"} ${sizeLabels[product.size].replace(",", ".")}`;
-  return `YOLA ${categories[language][product.category]} ${flavors[language][product.flavor]} ${sizeLabels[product.size]}`;
-}
-export function productDisplayName(product: Product, language: Language) {
-  const flavor =
-    language === "fr" && product.flavor === "unsweetened"
-      ? "Non Sucré"
-      : flavors[language][product.flavor];
-  const size =
-    language === "fr" ? product.size.replace(".", ",") : product.size;
-  const category =
-    product.category === "drinkable"
-      ? language === "fr"
-        ? " Yaourt à Boire"
-        : " Drinking Yogurt"
-      : "";
-  return `Yola ${flavor} ${size}${category}`;
-}
 export function getProductContent(product: Product, language: Language) {
   const content = productContent[product.slug]?.[language];
   if (!content)
     throw new Error(`Missing product content: ${product.slug}/${language}`);
-  const name = productName(product, language);
+  const { name, displayName, alt } = getProductLabels(product, language);
   return {
     ...content,
     name,
-    displayName: productDisplayName(product, language),
+    displayName,
     seoTitle: `${name} | SOEICAM`,
     metaDescription: content.short,
-    alt: name,
+    alt,
   };
 }
