@@ -12,7 +12,6 @@ const nextConfig = {
       "/about",
       "/dairy",
       "/contact",
-      "/pricing",
       "/terms",
     ].map((source) => ({
       source,

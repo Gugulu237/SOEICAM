@@ -1,244 +1,465 @@
 "use client";
 
-import Image from "next/image";
 import Link from "./LocalizedLink";
-import { Search, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import YolaLogo, { ProductHeading } from "@/components/YolaLogo";
+import FlavourSwatch from "@/components/FlavourSwatch";
+import { ChevronDown, Dices, Search, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/SiteShell";
+import { getProductContent } from "@/lib/product-content";
 import {
   categories,
   flavorOrder,
-  flavors,
   productTitle,
   products,
   sizeLabels,
   sizeOrder,
+  type Category,
+  type Flavor,
+  type Product,
+  type Size,
 } from "@/lib/products";
-import type { Category, Flavor, Product, Size } from "@/lib/products";
-import ProductCard from "./ProductCard";
+import ProductCard, { PackLineup, PackStage } from "./ProductCard";
 import { categoryKeys, categoryPath, categoryContent } from "@/lib/pages";
 
 function QuickView({
   product,
-  visibleProducts,
+  choices,
   onClose,
   onSelect,
 }: {
   product: Product;
-  visibleProducts: Product[];
+  choices: Product[];
   onClose: () => void;
   onSelect: (product: Product) => void;
 }) {
   const { copy, language } = useLanguage();
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const dialog = useRef<HTMLElement>(null);
-  const index = visibleProducts.findIndex((item) => item.slug === product.slug);
-  const previous =
-    visibleProducts[
-      (index - 1 + visibleProducts.length) % visibleProducts.length
-    ];
-  const next = visibleProducts[(index + 1) % visibleProducts.length];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const index = choices.findIndex((p) => p.slug === product.slug);
+  const content = getProductContent(product, language);
+  function step(delta: number) {
+    onSelect(choices[(index + delta + choices.length) % choices.length]);
+  }
 
   useEffect(() => {
-    closeButton.current?.focus();
+    const node = dialog.current!;
+    const trigger = document.activeElement;
     const oldOverflow = document.body.style.overflow;
+    node.showModal();
     document.body.style.overflow = "hidden";
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Tab") {
-        const items = dialog.current?.querySelectorAll<HTMLElement>(
-          "a[href], button:not([disabled])",
-        );
-        if (items?.length) {
-          const first = items[0],
-            last = items[items.length - 1];
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-          }
-        }
-      }
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowLeft" && visibleProducts.length > 1)
-        onSelect(previous);
-      if (event.key === "ArrowRight" && visibleProducts.length > 1)
-        onSelect(next);
-    }
-    window.addEventListener("keydown", onKeyDown);
     return () => {
+      node.close();
       document.body.style.overflow = oldOverflow;
-      window.removeEventListener("keydown", onKeyDown);
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true });
     };
-  }, [onClose, onSelect, previous, next, visibleProducts.length]);
+  }, []);
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
+    <dialog
+      className="yola-peek-dialog"
+      ref={dialog}
+      aria-labelledby="preview-name"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") step(-1);
+        if (event.key === "ArrowRight") step(1);
+      }}
     >
-      <section
-        ref={dialog}
-        className="quick-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={productTitle(product, language)}
-      >
+      <div className="yola-peek-layout">
         <button
-          ref={closeButton}
-          className="modal-close icon-button"
           type="button"
+          className="yola-peek-close"
           aria-label={copy.common.close}
-          title={copy.common.close}
           onClick={onClose}
         >
-          <X size={23} />
+          <X size={21} />
         </button>
-        <div className="quick-modal-image">
-          <Image
-            src={product.image}
-            alt={productTitle(product, language)}
-            fill
-            sizes="(max-width: 700px) 75vw, 35vw"
-          />
-        </div>
-        <div className="quick-modal-copy">
-          <span className="eyebrow green">
-            YOLA / {sizeLabels[product.size]}
-          </span>
-          <h2>{flavors[language][product.flavor]}</h2>
-          <p>{categories[language][product.category]}</p>
-          <div className="quick-modal-actions">
-            <Link
-              className="button button-primary"
-              href={`/products/${product.slug}`}
-            >
-              {copy.common.viewProduct}
-            </Link>
-            {visibleProducts.length > 1 && (
-              <div className="modal-navigation">
-                <button type="button" onClick={() => onSelect(previous)}>
-                  {copy.common.prev}
-                </button>
-                <button type="button" onClick={() => onSelect(next)}>
-                  {copy.common.next}
-                </button>
-              </div>
-            )}
+        <PackStage key={product.slug} product={product} onSwipe={step} />
+        <div className="yola-peek-copy">
+          <div aria-live="polite" aria-atomic="true">
+            <span className="range-label">
+              {categories[language][product.category]}
+            </span>
+            <h2 id="preview-name">
+              <ProductHeading name={content.displayName} />
+            </h2>
+            <p>{content.taste}</p>
           </div>
+          <Link
+            className="button button-primary"
+            href={`/products/${product.slug}`}
+            onNavigate={onClose}
+          >
+            {copy.common.viewProduct}
+          </Link>
+          {choices.length > 1 && (
+            <div className="yola-peek-nav">
+              <button type="button" onClick={() => step(-1)}>
+                {copy.common.prev}
+              </button>
+              <span>
+                {index + 1} / {choices.length}
+              </span>
+              <button type="button" onClick={() => step(1)}>
+                {copy.common.next}
+              </button>
+            </div>
+          )}
         </div>
-      </section>
-    </div>
+      </div>
+    </dialog>
   );
 }
 
-function Catalog() {
+const usages = ["individual", "family", "professional"] as const;
+type Filters = {
+  category: Category | "all";
+  size: Size | "all";
+  flavor: Flavor | "all";
+  usage: (typeof usages)[number] | "all";
+  q: string;
+};
+const empty: Filters = {
+  category: "all",
+  size: "all",
+  flavor: "all",
+  usage: "all",
+  q: "",
+};
+function readFilters(): Filters {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    category:
+      (["stirred", "drinkable"] as const).find(
+        (k) => k === params.get("category"),
+      ) ?? "all",
+    size: sizeOrder.find((k) => k === params.get("size")) ?? "all",
+    flavor: flavorOrder.find((k) => k === params.get("flavor")) ?? "all",
+    usage: usages.find((k) => k === params.get("usage")) ?? "all",
+    q: params.get("q") ?? "",
+  };
+}
+
+function searchable(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll(",", ".")
+    .replace(/[\s-]+/g, "");
+}
+
+// Lead with the two ranges with the widest choice of flavours.
+const grouped = (["stirred", "drinkable"] as const).map((category) => {
+  const lead = category === "stirred" ? "500g" : "330g";
+  const sizes: Size[] = [lead, ...sizeOrder.filter((size) => size !== lead)];
+  return {
+    category,
+    items: sizes.flatMap((size) =>
+      products.filter((p) => p.category === category && p.size === size),
+    ),
+  };
+});
+const poster = [
+  "drinkable-strawberry-330g",
+  "stirred-nature-500g",
+  "drinkable-vanilla-330g",
+]
+  .map((slug) => products.find((p) => p.slug === slug)!)
+  .filter(Boolean);
+
+export default function ProductCatalog() {
   const { copy, language } = useLanguage();
-  const [category, setCategory] = useState<Category | "all">("all");
-  const [usage, setUsage] = useState("all");
-  const [size, setSize] = useState<Size | "all">("all");
-  const [flavor, setFlavor] = useState<Flavor | "all">("all");
-  const [query, setQuery] = useState("");
+  const fr = language === "fr";
+  const [filters, setFilters] = useState(empty);
+  const [expanded, setExpanded] = useState(false);
   const [quickProduct, setQuickProduct] = useState<Product | null>(null);
-  const quickTrigger = useRef<HTMLElement | null>(null);
+  const { category, flavor, size, usage, q } = filters;
+
   useEffect(() => {
-    const initialCategory = new URLSearchParams(window.location.search).get(
-      "category",
-    );
-    if (initialCategory === "stirred" || initialCategory === "drinkable")
-      setCategory(initialCategory);
+    const sync = () => {
+      const next = readFilters();
+      setFilters(next);
+      setExpanded(next.usage !== "all" || next.size !== "all");
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  const availableSizes = sizeOrder.filter((item) =>
-    products.some(
-      (product) =>
-        (category === "all" || product.category === category) &&
-        product.size === item,
-    ),
-  );
-  const visible = useMemo(
-    () =>
-      products.filter((product) => {
-        if (category !== "all" && product.category !== category) return false;
-        if (size !== "all" && product.size !== size) return false;
-        if (flavor !== "all" && product.flavor !== flavor) return false;
+  function update(changes: Partial<Filters>) {
+    const next = { ...filters, ...changes };
+    setFilters(next);
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(next)) {
+      if (value === empty[key as keyof Filters]) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    }
+    window.history.replaceState(null, "", url);
+  }
+
+  const results = grouped
+    .map((group) => ({
+      category: group.category,
+      items: group.items.filter((p) => {
+        if (category !== "all" && p.category !== category) return false;
+        if (size !== "all" && p.size !== size) return false;
+        if (flavor !== "all" && p.flavor !== flavor) return false;
         if (
           usage === "individual" &&
-          !["250g", "330g", "500g"].includes(product.size)
+          !["250g", "330g", "500g"].includes(p.size)
         )
           return false;
-        if (usage === "family" && !["1kg", "2.5kg"].includes(product.size))
+        if (usage === "family" && p.size !== "1kg" && p.size !== "2.5kg")
           return false;
-        if (usage === "professional" && product.size !== "10kg") return false;
-        const searchable =
-          `${productTitle(product, language)} ${product.slug} ${sizeLabels[product.size]}`.toLocaleLowerCase();
-        return searchable.includes(query.trim().toLocaleLowerCase());
+        if (usage === "professional" && p.size !== "10kg") return false;
+        if (!q.trim()) return true;
+        const content = getProductContent(p, language);
+        const terms = [
+          content.name,
+          content.displayName,
+          productTitle(p, language),
+          p.slug,
+        ];
+        const haystack = terms.map(searchable).join(" ");
+        return q
+          .trim()
+          .split(/\s+/)
+          .every((word) => haystack.includes(searchable(word)));
       }),
-    [category, size, flavor, query, usage, language],
+    }))
+    .filter((group) => group.items.length);
+  const choices = results.flatMap((group) => group.items);
+  const extraCount = Number(size !== "all") + Number(usage !== "all");
+  const filtered =
+    category !== "all" || flavor !== "all" || q || extraCount > 0;
+  const available = products.filter(
+    (p) => category === "all" || p.category === category,
   );
-
-  const categoryOrder: Category[] =
-    category === "all" ? ["stirred", "drinkable"] : [category];
-  const groups = categoryOrder.flatMap((kind) =>
-    sizeOrder
-      .map((format) => ({
-        kind,
-        format,
-        items: visible.filter(
-          (product) => product.category === kind && product.size === format,
-        ),
-      }))
-      .filter((group) => group.items.length),
-  );
-
-  function chooseCategory(next: Category | "all") {
-    setCategory(next);
-    if (
-      size !== "all" &&
-      !products.some(
-        (product) =>
-          (next === "all" || product.category === next) &&
-          product.size === size,
-      )
-    )
-      setSize("all");
-  }
-
-  function reset() {
-    setCategory("all");
-    setSize("all");
-    setFlavor("all");
-    setUsage("all");
-    setQuery("");
-  }
+  const title = copy.products.title.split("YOLA");
 
   return (
-    <>
-      <section className="page-hero catalog-hero">
-        <div className="page-container catalog-hero-inner">
-          <div>
-            <span className="eyebrow green">{copy.products.eyebrow}</span>
-            <h1>{copy.products.title}</h1>
-            <p>{copy.products.intro}</p>
+    <div className="yola-browser">
+      <section className="yola-range-banner">
+        <div className="page-container yola-range-inner">
+          <div className="yola-range-copy">
+            <span className="range-label">{copy.products.eyebrow}</span>
+            <h1>
+              {title[0]}
+              <YolaLogo />
+              {title[1]}
+            </h1>
+            <button
+              type="button"
+              className="button button-primary yola-surprise"
+              aria-haspopup="dialog"
+              onClick={() => {
+                const pool = choices.length ? choices : products;
+                setQuickProduct(pool[Math.floor(Math.random() * pool.length)]);
+              }}
+            >
+              <Dices aria-hidden size={21} />
+              {fr ? "Surprenez-moi" : "Surprise me"}
+            </button>
           </div>
-          <Image
-            src="/brand/logos/yola.png"
-            alt="Yola"
-            width={165}
-            height={105}
-          />
+          <PackLineup items={poster} />
         </div>
       </section>
+
       <section
-        className="catalog-section page-container"
+        className="page-container yola-browser-body"
         aria-label={copy.products.title}
       >
+        <div className="yola-browser-controls">
+          <div
+            className="yola-range-tabs"
+            role="group"
+            aria-label={copy.products.type}
+          >
+            {(["all", "stirred", "drinkable"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={category === item}
+                onClick={() => {
+                  const compatible = products.filter(
+                    (p) => item === "all" || p.category === item,
+                  );
+                  update({
+                    category: item,
+                    size: compatible.some((p) => p.size === size)
+                      ? size
+                      : "all",
+                    flavor: compatible.some((p) => p.flavor === flavor)
+                      ? flavor
+                      : "all",
+                    usage:
+                      item === "drinkable" &&
+                      (usage === "family" || usage === "professional")
+                        ? "all"
+                        : usage,
+                  });
+                }}
+              >
+                {copy.products[item]}
+              </button>
+            ))}
+          </div>
+          <label className="yola-search">
+            <Search size={19} aria-hidden />
+            <span className="sr-only">{copy.products.search}</span>
+            <input
+              type="search"
+              value={q}
+              onChange={(event) => update({ q: event.target.value })}
+              placeholder={fr ? "Parfum ou format" : "Flavour or size"}
+            />
+          </label>
+          <button
+            className="yola-filter-toggle"
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="yola-more-filters"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <SlidersHorizontal size={17} aria-hidden />
+            {fr ? "Filtres" : "Filters"}
+            {extraCount > 0 && ` (${extraCount})`}
+          </button>
+        </div>
+        <div
+          id="yola-more-filters"
+          className="yola-more-filters"
+          hidden={!expanded}
+        >
+          <label>
+            <span className="sr-only">{copy.products.size}</span>
+            <select
+              value={size}
+              onChange={(e) =>
+                update({ size: e.target.value as Filters["size"] })
+              }
+            >
+              <option value="all">{copy.products.allSizes}</option>
+              {sizeOrder
+                .filter((s) => available.some((p) => p.size === s))
+                .map((item) => (
+                  <option key={item} value={item}>
+                    {fr ? sizeLabels[item] : sizeLabels[item].replace(",", ".")}
+                  </option>
+                ))}
+            </select>
+            <ChevronDown size={16} aria-hidden />
+          </label>
+          <label>
+            <span className="sr-only">{fr ? "Usage" : "Occasion"}</span>
+            <select
+              value={usage}
+              onChange={(e) =>
+                update({ usage: e.target.value as Filters["usage"] })
+              }
+            >
+              <option value="all">
+                {fr ? "Tous les usages" : "All occasions"}
+              </option>
+              <option value="individual">
+                {fr ? "Petits formats" : "Smaller formats"}
+              </option>
+              {category !== "drinkable" && (
+                <>
+                  <option value="family">
+                    {fr ? "À partager" : "Sharing"}
+                  </option>
+                  <option value="professional">
+                    {fr ? "Professionnel" : "Professional"}
+                  </option>
+                </>
+              )}
+            </select>
+            <ChevronDown size={16} aria-hidden />
+          </label>
+        </div>
+
+        <div className="yola-browser-summary">
+          <div
+            className="yola-swatches"
+            role="group"
+            aria-label={copy.products.flavor}
+          >
+            {flavorOrder
+              .filter((f) => available.some((p) => p.flavor === f))
+              .map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  className="flavour-choice"
+                  aria-pressed={flavor === item}
+                  onClick={() =>
+                    update({ flavor: item === flavor ? "all" : item })
+                  }
+                >
+                  <FlavourSwatch flavor={item} selected={flavor === item} />
+                </button>
+              ))}
+          </div>
+          <div className="yola-result-count">
+            <span role="status">
+              {choices.length}{" "}
+              {choices.length === 1
+                ? copy.products.countSingular
+                : copy.products.count}
+            </span>
+            {filtered && (
+              <button type="button" onClick={() => update(empty)}>
+                {copy.products.reset} <X size={15} aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
+        {results.map((group) => (
+          <section className="yola-product-group" key={group.category}>
+            <h2>{categories[language][group.category]}</h2>
+            <div className="yola-pack-grid">
+              {group.items.map((product) => (
+                <ProductCard
+                  key={product.slug}
+                  product={product}
+                  onQuickView={setQuickProduct}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+        {!choices.length && (
+          <div className="yola-empty">
+            <p>{copy.products.empty}</p>
+            <button
+              className="button button-outline"
+              type="button"
+              onClick={() => update(empty)}
+            >
+              {copy.products.reset}
+            </button>
+          </div>
+        )}
+
+        <details className="yola-fold">
+          <summary>
+            {fr ? "Choisir son yaourt YOLA" : "Choosing your YOLA yogurt"}{" "}
+            <ChevronDown size={20} aria-hidden />
+          </summary>
+          <p>{copy.products.intro}</p>
+        </details>
         <nav
-          className="category-links"
-          aria-label={language === "fr" ? "Gammes YOLA" : "YOLA ranges"}
+          className="yola-range-links"
+          aria-label={fr ? "Gammes YOLA" : "YOLA ranges"}
         >
           {categoryKeys.map((key) => (
             <Link key={key} href={categoryPath(key)}>
@@ -246,156 +467,16 @@ function Catalog() {
             </Link>
           ))}
         </nav>
-        <div className="catalog-controls">
-          <div
-            className="catalog-tabs"
-            role="group"
-            aria-label={copy.products.title}
-          >
-            {(["all", "stirred", "drinkable"] as const).map((item) => (
-              <button
-                type="button"
-                key={item}
-                className={category === item ? "selected" : ""}
-                aria-pressed={category === item}
-                onClick={() => chooseCategory(item)}
-              >
-                {item === "all" ? copy.products.all : copy.products[item]}
-              </button>
-            ))}
-          </div>
-          <label className="catalog-search">
-            <Search size={19} />
-            <span className="sr-only">{copy.products.search}</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={copy.products.searchPlaceholder}
-            />
-          </label>
-          <label className="catalog-select">
-            <span>{copy.products.size}</span>
-            <select
-              value={size}
-              onChange={(event) => setSize(event.target.value as Size | "all")}
-            >
-              <option value="all">{copy.products.allSizes}</option>
-              {availableSizes.map((item) => (
-                <option key={item} value={item}>
-                  {sizeLabels[item]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="catalog-select">
-            <span>{copy.products.flavor}</span>
-            <select
-              value={flavor}
-              onChange={(event) =>
-                setFlavor(event.target.value as Flavor | "all")
-              }
-            >
-              <option value="all">{copy.products.allFlavors}</option>
-              {flavorOrder.map((item) => (
-                <option key={item} value={item}>
-                  {flavors[language][item]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="catalog-select">
-            <span>{language === "fr" ? "Usage" : "Occasion"}</span>
-            <select value={usage} onChange={(e) => setUsage(e.target.value)}>
-              <option value="all">
-                {language === "fr" ? "Tous les usages" : "All occasions"}
-              </option>
-              <option value="individual">
-                {language === "fr" ? "Petits formats" : "Smaller formats"}
-              </option>
-              <option value="family">
-                {language === "fr" ? "À partager" : "Sharing"}
-              </option>
-              <option value="professional">
-                {language === "fr" ? "Professionnel" : "Professional"}
-              </option>
-            </select>
-          </label>
-        </div>
-        <div className="catalog-summary" aria-live="polite">
-          <span>
-            <SlidersHorizontal size={16} /> {visible.length}{" "}
-            {visible.length === 1
-              ? copy.products.countSingular
-              : copy.products.count}
-          </span>
-          {(category !== "all" ||
-            size !== "all" ||
-            flavor !== "all" ||
-            query ||
-            usage !== "all") && (
-            <button type="button" onClick={reset}>
-              {copy.products.reset}
-              <X size={15} />
-            </button>
-          )}
-        </div>
-        {groups.length ? (
-          groups.map((group) => (
-            <div
-              className="product-group"
-              key={`${group.kind}-${group.format}`}
-            >
-              <div className="group-heading">
-                <h2>
-                  {categories[language][group.kind]}{" "}
-                  <span>{sizeLabels[group.format]}</span>
-                </h2>
-                <span>{group.items.length}</span>
-              </div>
-              <div className="product-grid">
-                {group.items.map((product) => (
-                  <ProductCard
-                    key={product.slug}
-                    product={product}
-                    onQuickView={(p) => {
-                      quickTrigger.current =
-                        document.activeElement as HTMLElement;
-                      setQuickProduct(p);
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="empty-results">
-            <p>{copy.products.empty}</p>
-            <button
-              className="button button-outline"
-              type="button"
-              onClick={reset}
-            >
-              {copy.products.reset}
-            </button>
-          </div>
-        )}
       </section>
+
       {quickProduct && (
         <QuickView
           product={quickProduct}
-          visibleProducts={visible}
-          onClose={() => {
-            setQuickProduct(null);
-            quickTrigger.current?.focus();
-          }}
+          choices={choices.length ? choices : products}
+          onClose={() => setQuickProduct(null)}
           onSelect={setQuickProduct}
         />
       )}
-    </>
+    </div>
   );
-}
-
-export default function ProductCatalog() {
-  return <Catalog />;
 }

@@ -1,8 +1,10 @@
 "use client";
+import { products } from "@/lib/products";
+import { getProductContent } from "@/lib/product-content";
 import Link from "./LocalizedLink";
 import { useLanguage } from "./SiteShell";
 export default function HomeDiscovery() {
-  const { language } = useLanguage();
+  const { language, copy } = useLanguage();
   const fr = language === "fr";
   const formats = fr
     ? [
@@ -40,27 +42,52 @@ export default function HomeDiscovery() {
         ],
       ];
   return (
-    <>
-      <section className="discovery-section page-container">
-        <h2 className="brand-script">
-          {fr ? "Un format pour chaque moment" : "A format for every occasion"}
-        </h2>
-        <div className="activity-grid">
+    <section className="page-container y-questions">
+      <h2>{fr ? "Vos questions sur YOLA" : "Your questions about YOLA"}</h2>
+      <div>
+        <details>
+          <summary>{copy.home.hero}</summary>
+          <p>{copy.home.intro}</p>
+          <h3>{copy.home.exploreTitle}</h3>
+          <p>{copy.home.exploreIntro}</p>
+          <Link href="/products">{copy.common.explore}</Link>
+        </details>
+        <details>
+          <summary>
+            {fr
+              ? "Un format pour chaque moment"
+              : "A format for every occasion"}
+          </summary>
           {formats.map(([title, text, href]) => (
-            <article key={href}>
-              <h3>{title}</h3>
-              <p>{text}</p>
-              <Link className="text-link" href={href}>
-                {fr ? "Découvrir" : "Explore"}
-              </Link>
-            </article>
+            <p key={href}>
+              <Link href={href}>{title}</Link> · {text}
+            </p>
           ))}
-        </div>
-      </section>
-      <section className="faq-section page-container">
-        <h2 className="brand-script">
-          {fr ? "Vos questions sur YOLA" : "Your questions about YOLA"}
-        </h2>
+        </details>
+        <details>
+          <summary>{copy.home.featuredTitle}</summary>
+          <h3>{copy.home.featuredEyebrow}</h3>
+          <div className="y-featured">
+            {[
+              "stirred-strawberry-500g",
+              "stirred-chocolate-500g",
+              "drinkable-vanilla-330g",
+              "stirred-nature-2.5kg",
+            ].map((slug) => {
+              const product = products.find((p) => p.slug === slug)!;
+              return (
+                <Link key={slug} href={"/products/" + slug}>
+                  {getProductContent(product, language).displayName}
+                </Link>
+              );
+            })}
+          </div>
+        </details>
+        <details>
+          <summary>{copy.home.dairyTitle}</summary>
+          <p>{copy.home.dairyText}</p>
+          <Link href="/dairy">{copy.home.dairyEyebrow}</Link>
+        </details>
         <details>
           <summary>
             {fr
@@ -72,6 +99,10 @@ export default function HomeDiscovery() {
               ? "YOLA est la marque de yaourts produits et commercialisés par SOEICAM SARL, une entreprise camerounaise de transformation alimentaire."
               : "YOLA is the yogurt brand produced and commercialised by SOEICAM SARL, a Cameroonian food-processing company."}
           </p>
+          <span className="eyebrow">{copy.home.eyebrow}</span>
+          <h3>{copy.home.companyTitle}</h3>
+          <p>{copy.home.companyText}</p>
+          <Link href="/about">{copy.home.companyEyebrow}</Link>
         </details>
         <details>
           <summary>
@@ -103,7 +134,7 @@ export default function HomeDiscovery() {
             </Link>
           </p>
         </details>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

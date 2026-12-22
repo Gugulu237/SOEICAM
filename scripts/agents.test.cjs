@@ -2,21 +2,36 @@ require("./register-ts.cjs");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { products } = require("../src/lib/products.ts");
-const { resellerPrice, resellerPrices } = require("../src/lib/pricing.ts");
+const { default: sitemap } = require("../src/app/sitemap.ts");
+const { homeSchema } = require("../src/lib/seo.ts");
 const { publicAgentTools, runPublicAgentTool } = require("../src/lib/agent-catalogue.ts");
 const { registerPublicBrowserTools } = require("../src/lib/webmcp.ts");
-const { publicPaths } = require("../src/lib/site-paths.ts");
+const { publicPaths, publicPage } = require("../src/lib/site-paths.ts");
 const { pageMarkdown, llmsText } = require("../src/lib/markdown.ts");
 const { wantsMarkdown } = require("../src/lib/negotiation.ts");
 const { serveMcp } = require("../src/lib/mcp-server.ts");
 const { mcpServerCard, legacyMcpCard } = require("../src/lib/mcp-card.ts");
 
-test("approved per-pack prices cover all products and distinguish supply from selling", () => {
-  assert.equal(resellerPrices.length, 8);
-  for (const product of products) assert(resellerPrice(product));
-  assert.deepEqual(resellerPrice({ category: "stirred", size: "250g" }), { category: "stirred", size: "250g", supply: 425, recommended: 500 });
-  assert.equal(resellerPrice({ category: "drinkable", size: "250g" }).supply, 350);
-  assert.equal(resellerPrice({ category: "stirred", size: "10kg" }).recommended, 18500);
+test("removed pricing routes and data stay out of public discovery", async () => {
+  const redirects = await require("../next.config.js").redirects();
+  assert(!redirects.some(({ source }) => source === "/pricing"));
+  assert.equal(publicPage("/pricing"), null);
+  assert.doesNotMatch(JSON.stringify(sitemap()), /\/pricing/);
+  assert.doesNotMatch(llmsText(), /\/pricing|reseller prices|XAF/i);
+  for (const language of ["fr", "en"]) {
+    assert.equal(publicPage(`/${language}/pricing`), null);
+    assert.equal(pageMarkdown(language, "/pricing"), null);
+    assert.doesNotMatch(JSON.stringify(homeSchema(language, "YOLA", "")), /\/pricing/);
+    const company = runPublicAgentTool("get_company_information", { language });
+    assert.equal(company.links.professionals, `https://soeicam.com/${language}/professionals`);
+    assert.doesNotMatch(JSON.stringify(company.links), /\/pricing/);
+    const catalogue = runPublicAgentTool("search_yola_products", { language });
+    assert.equal(catalogue.products.length, products.length);
+    assert.doesNotMatch(JSON.stringify(catalogue), /pricing|supplyPrice|recommendedSellingPrice|XAF/);
+    const pack = pageMarkdown(language, "/products/stirred-nature-10kg");
+    assert(pack.includes(`/${language}/contact?product=stirred-nature-10kg&type=foodservice`));
+  }
+  assert.throws(() => runPublicAgentTool("get_yola_reseller_prices", {}), /Unknown public tool/);
 });
 
 test("Markdown negotiation respects q=0, preference and explicit media types", () => {
@@ -32,24 +47,19 @@ test("every public page has bilingual Markdown with the HTML canonical and usefu
     assert(markdown.includes("info@soeicam.com"));
     assert(markdown.includes(`/${language}/terms`));
     assert(!markdown.includes("undefined"));
+    assert.doesNotMatch(markdown, /\/pricing|XAF|FCFA/);
   }
   assert.equal(pageMarkdown("fr", "/api/enquiries"), null);
   assert.equal(pageMarkdown("fr", "/products/missing"), null);
   assert(llmsText().includes("/markdown/fr/products/stirred-nature-250g"));
-  assert.match(pageMarkdown("fr", "/pricing"), /\| --- \| --- \| --- \| --- \|\n\| Yaourt/);
-  assert(!pageMarkdown("fr", "/pricing").includes("|\n\n|"));
 });
 
 test("public agent tools return only catalogue data and validate all inputs", () => {
-  assert.equal(publicAgentTools.length, 3);
+  assert.deepEqual(publicAgentTools.map(({ name }) => name), ["get_company_information", "search_yola_products"]);
   assert.equal(runPublicAgentTool("search_yola_products", {}).total, 22);
   const result = runPublicAgentTool("search_yola_products", { query: "Yola Fraise", category: "stirred", size: "250g" });
   assert.equal(result.total, 1);
   assert.equal(result.products[0].name, "Yola Fraise 250g");
-  assert.equal(result.products[0].pricing.currency, "XAF");
-  const prices = runPublicAgentTool("get_yola_reseller_prices", { category: "stirred", size: "250g" });
-  assert.equal(prices.prices[0].supplyPrice, 425);
-  assert.equal(prices.prices[0].recommendedSellingPrice, 500);
   for (const input of [null, [], { limit: 0 }, { limit: 500 }, { category: "private" }, { query: "a".repeat(81) }, { email: "private@example.test" }, JSON.parse('{"__proto__":{}}')]) assert.throws(() => runPublicAgentTool("search_yola_products", input));
   assert.throws(() => runPublicAgentTool("submit_order", {}));
   assert.throws(() => runPublicAgentTool("send_email", {}));
@@ -61,13 +71,13 @@ test("WebMCP registration supplies real read-only callbacks and cleans up", asyn
   const calls = [];
   const removed = [];
   const cleanup = registerPublicBrowserTools({ registerTool: (tool, options) => calls.push({ tool, options }), unregisterTool: (name) => removed.push(name) }, "en");
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, publicAgentTools.length);
   assert(calls.every(({ tool }) => tool.annotations.readOnlyHint && tool.inputSchema.additionalProperties === false));
   const reply = await calls.find(({ tool }) => tool.name === "search_yola_products").tool.execute({ category: "stirred", size: "250g" });
   assert.equal(reply.structuredContent.products.length, 3);
   assert.equal(reply.structuredContent.products[0].name, "Yola Natural 250g");
   cleanup();
-  assert.equal(removed.length, 3);
+  assert.deepEqual(removed, publicAgentTools.map(({ name }) => name));
   assert(calls.every(({ options }) => options.signal.aborted));
 });
 
@@ -95,18 +105,21 @@ test("MCP discovery is backed by a working legacy and modern SDK endpoint", asyn
   for (const modern of [false, true]) {
     const listed = await rpc("tools/list", {}, { modern });
     assert.equal(listed.response.status, 200, JSON.stringify(listed.data));
-    assert.equal(listed.data.result.tools.length, 3);
-    const called = await rpc("tools/call", { name: "get_yola_reseller_prices", arguments: { category: "stirred", size: "250g" } }, { modern });
+    assert.deepEqual(listed.data.result.tools.map(({ name }) => name).sort(), ["get_company_information", "search_yola_products"]);
+    const removed = await rpc("tools/call", { name: "get_yola_reseller_prices", arguments: {} }, { modern });
+    assert(removed.data.error || removed.data.result.isError);
+    const called = await rpc("tools/call", { name: "search_yola_products", arguments: { category: "stirred", size: "250g" } }, { modern });
     assert.equal(called.response.status, 200, JSON.stringify(called.data));
     const result = called.data.result.structuredContent || JSON.parse(called.data.result.content[0].text);
-    assert.equal(result.currency, "XAF");
-    assert.equal(result.prices[0].supplyPrice, 425);
+    assert.equal(result.products.length, 3);
+    assert.doesNotMatch(JSON.stringify(result), /pricing|supplyPrice|recommendedSellingPrice|XAF/);
     const resources = await rpc("resources/list", {}, { modern });
     assert.equal(resources.response.status, 200);
     assert.equal(resources.data.result.resources.length, 2);
     const guide = await rpc("resources/read", { uri: "https://soeicam.com/llms.txt" }, { modern });
     assert.equal(guide.response.status, 200, JSON.stringify(guide.data));
-    assert(guide.data.result.contents[0].text.includes("/fr/pricing"));
+    assert(guide.data.result.contents[0].text.includes("/fr/professionals"));
+    assert(!guide.data.result.contents[0].text.includes("/pricing"));
     const card = await rpc("resources/read", { uri: "mcp://server-card.json" }, { modern });
     assert.equal(JSON.parse(card.data.result.contents[0].text).remotes[0].url, "https://soeicam.com/mcp");
   }

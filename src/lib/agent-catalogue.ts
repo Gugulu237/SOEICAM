@@ -1,7 +1,6 @@
 import { company } from "./company";
 import { categories, flavors, products, sizeOrder } from "./products";
 import { getProductContent } from "./product-content";
-import { pricingNote, priceCurrency, resellerPrice, resellerPrices } from "./pricing";
 import { localizedPath } from "./locales";
 
 type AgentArguments = Record<string, unknown>;
@@ -17,7 +16,7 @@ export const publicAgentTools = [
   },
   {
     name: "search_yola_products",
-    description: "Search the public Yola yogurt catalogue by flavour, type or size. Returns product pages, images and indicative reseller prices, not live stock or an order confirmation.",
+    description: "Search the public Yola yogurt catalogue by flavour, type or size. Returns descriptions, images and links to product pages. Contact SOEICAM for availability and orders.",
     inputSchema: { type: "object", properties: {
       language: languageProperty,
       query: { type: "string", maxLength: 80 },
@@ -26,11 +25,6 @@ export const publicAgentTools = [
       flavor: { type: "string", enum: ["nature", "strawberry", "vanilla", "chocolate", "unsweetened"] },
       limit: { type: "integer", minimum: 1, maximum: 22 },
     }, additionalProperties: false },
-  },
-  {
-    name: "get_yola_reseller_prices",
-    description: "Read approved indicative Yola supply and recommended selling prices in XAF by pack type and size. No purchase, reservation, availability guarantee or customer-data access.",
-    inputSchema: { type: "object", properties: { language: languageProperty, category: categoryProperty, size: sizeProperty }, additionalProperties: false },
   },
 ] as const;
 
@@ -57,13 +51,7 @@ export function runPublicAgentTool(name: string, input: unknown, defaultLanguage
     email: company.email, telephone: company.telephone, address: company.address,
     description: language === "fr" ? "Entreprise camerounaise de transformation alimentaire, productrice et commercialisatrice des yaourts Yola." : "Cameroonian food-processing company producing and commercialising Yola yogurt.",
     ...(company.sameAs.length ? { sameAs: company.sameAs } : {}),
-    links: { products: url("/products"), prices: url("/pricing"), about: url("/about"), contact: url("/contact"), terms: url("/terms"), privacy: url("/privacy") },
-  };
-  if (name === "get_yola_reseller_prices") return {
-    currency: priceCurrency, basis: "per pack", indicative: true, note: pricingNote[language], url: url("/pricing"),
-    prices: resellerPrices.filter((row) => (!args.category || row.category === args.category) && (!args.size || row.size === args.size)).map((row) => ({
-      category: row.category, size: row.size, supplyPrice: row.supply, recommendedSellingPrice: row.recommended,
-    })),
+    links: { products: url("/products"), professionals: url("/professionals"), about: url("/about"), contact: url("/contact"), terms: url("/terms"), privacy: url("/privacy") },
   };
   const query = normalise(typeof args.query === "string" ? args.query.trim() : "");
   const matches = products.filter((product) => {
@@ -74,14 +62,12 @@ export function runPublicAgentTool(name: string, input: unknown, defaultLanguage
     return query.split(/\s+/).every((word) => normalise(text).includes(word));
   });
   return {
-    total: matches.length, currency: priceCurrency, pricingNote: pricingNote[language],
+    total: matches.length,
     products: matches.slice(0, typeof args.limit === "number" ? args.limit : 22).map((product) => {
       const copy = getProductContent(product, language);
-      const price = resellerPrice(product);
       return {
         slug: product.slug, name: copy.displayName, category: product.category, flavor: product.flavor, size: product.size,
         description: copy.short, image: `${company.site}${product.image}`, url: url(`/products/${product.slug}`),
-        ...(price ? { pricing: { currency: priceCurrency, supplyPrice: price.supply, recommendedSellingPrice: price.recommended, indicative: true } } : {}),
       };
     }),
   };

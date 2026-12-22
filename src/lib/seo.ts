@@ -94,7 +94,7 @@ export function homeSchema(language: Language, title: string, description: strin
     isPartOf: { "@id": `${company.site}/#website` },
     mainEntity: { "@id": `${company.site}/#organization` },
     about: { "@id": `${company.site}/#yola` },
-    significantLink: ["/products", "/pricing", "/about", "/contact", "/terms", "/privacy"].map((path) => absolute(localizedPath(language, path))),
+    significantLink: ["/products", "/professionals", "/about", "/contact", "/terms", "/privacy"].map((path) => absolute(localizedPath(language, path))),
   };
 }
 export function productSchema(product: Product, language: Language) {

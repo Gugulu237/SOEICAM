@@ -2,7 +2,7 @@ import { company } from "./company";
 
 export const mcpIdentity = { name: "com.soeicam/catalogue", title: "SOEICAM Yola public catalogue", version: "1.0.0" };
 export const mcpProtocolVersions = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
-const description = "Read public Yola products, indicative reseller prices and SOEICAM business contacts.";
+const description = "Explore Yola products and find SOEICAM business contacts.";
 export const mcpCapabilities = { tools: {}, resources: {} };
 
 // SEP-1649 compatibility discovery at the location requested by the audit.

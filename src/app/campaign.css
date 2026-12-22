@@ -1,0 +1,1232 @@
+/* Campaign photography and original YOLA packaging are independent layers. */
+[data-flavour="strawberry"] {
+  --wash: #ffd4e1;
+  --edge: #f76a9f;
+  --flavour: #d80d40;
+}
+[data-flavour="vanilla"] {
+  --wash: #fff1bc;
+  --edge: #fdc321;
+  --flavour: #9f5200;
+}
+[data-flavour="chocolate"] {
+  --wash: #ffe1d0;
+  --edge: #fda092;
+  --flavour: #772712;
+}
+[data-flavour="nature"] {
+  --wash: #d5f6ff;
+  --edge: #5cccf4;
+  --flavour: #0066c8;
+}
+[data-flavour="unsweetened"] {
+  --wash: #dcfbe6;
+  --edge: #74dcac;
+  --flavour: #017246;
+}
+.y-hero {
+  --height: clamp(605px, 46.7vw, 740px);
+  height: var(--height);
+  position: relative;
+  isolation: isolate;
+  /* Keep keyboard scrolling on the page when the splash grows past the wave. */
+  overflow: hidden;
+  overflow: clip;
+  background: linear-gradient(
+    100deg,
+    var(--wash) 6%,
+    color-mix(in srgb, var(--wash) 73%, var(--edge)) 36%,
+    var(--edge) 78%
+  );
+  touch-action: pan-y pinch-zoom;
+}
+.y-scene {
+  position: absolute;
+  inset: 0 0 0 36%;
+  z-index: -1;
+  animation: y-appear 0.45s ease-out;
+}
+.y-art {
+  position: absolute;
+  inset: 0 -1% 0 0;
+  mask-image: linear-gradient(to right, transparent, black 14%);
+}
+.y-art img {
+  object-fit: fill;
+}
+[data-flavour="unsweetened"] .y-art img,
+[data-flavour="unsweetened"] .y-story-visual > img {
+  filter: hue-rotate(-47deg) saturate(0.7);
+}
+.y-lift {
+  position: absolute;
+  width: 54%;
+  height: 91%;
+  left: 50%;
+  top: 46%;
+  padding: 0;
+  transform: translate(-50%, -50%) perspective(1100px)
+    rotateY(var(--tilt, 0deg)) translateY(var(--lift, 0px));
+  transition: transform 0.34s ease-out;
+  border: none;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.y-lift:focus-visible {
+  border-radius: 50%;
+}
+.y-float,
+.y-pack {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+.y-float {
+  animation: y-pop 0.62s cubic-bezier(0.25, 1.35, 0.46, 1) both;
+}
+.y-pack {
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(4px 19px 14px #48232027);
+}
+.y-lift .y-pack {
+  transform: rotate(11deg);
+}
+.y-lift:active .y-float {
+  scale: 0.96;
+}
+@keyframes y-appear {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes y-pop {
+  from {
+    transform: translateY(7%) rotate(-10deg) scale(0.84);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.y-hero-in {
+  margin-inline: auto;
+  width: min(84%, 1230px);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.y-copy {
+  width: 44%;
+  padding-bottom: 3%;
+  position: relative;
+  pointer-events: auto;
+}
+.y-type {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: clamp(0.8rem, 1vw, 0.97rem);
+  font-weight: 850;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.y-type i {
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: var(--flavour);
+}
+.y-copy h1 {
+  font-size: clamp(5.55rem, 7.45vw, 7.6rem);
+  line-height: 0.84;
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  letter-spacing: -0.045em;
+}
+.y-copy h1 .yola-logo {
+  width: 1.95em;
+  margin-left: -0.045em;
+}
+.y-taste {
+  display: inline-block;
+  position: relative;
+  width: fit-content;
+  color: var(--flavour);
+  font-family: var(--font-yola-display), cursive;
+  font-size: 1.03em;
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  line-height: 1;
+  margin: -0.19em 0 0 0.47em;
+  transform: rotate(-7deg);
+  animation: y-writing 0.44s ease-out both;
+}
+.y-brush {
+  position: absolute;
+  width: 103%;
+  height: 0.19em;
+  left: 0;
+  bottom: -0.13em;
+  transform: rotate(3deg);
+  pointer-events: none;
+}
+.y-taste .y-brush {
+  animation: y-sweep 0.42s ease-out 0.2s both;
+}
+@keyframes y-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes y-writing {
+  from {
+    opacity: 0;
+    translate: -6% 6%;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+.y-hero[data-long="true"] .y-taste {
+  font-size: 0.74em;
+  margin-top: -0.18em;
+}
+.y-hero[data-flavour="chocolate"] .y-taste {
+  font-size: 0.9em;
+}
+.y-line {
+  font-size: clamp(1.01rem, 1.27vw, 1.21rem);
+  max-width: min(96%, 24em);
+  font-weight: 600;
+  line-height: 1.55;
+  margin: clamp(32px, 2.9vw, 46px) 0 0;
+  text-wrap: pretty;
+}
+.y-actions {
+  display: flex;
+  align-items: center;
+  margin-top: clamp(21px, 2vw, 32px);
+}
+.y-actions .button {
+  min-height: 54px;
+  padding-inline: 27px;
+  font-size: 1rem;
+}
+.y-samples {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(max-content, 1fr));
+  align-items: stretch;
+  gap: clamp(7px, 0.78vw, 13px);
+  margin-top: clamp(24px, 2.25vw, 38px);
+  width: min(100%, 475px);
+}
+.y-samples .flavour-choice {
+  border-radius: 17px;
+}
+.y-samples .flavour-swatch {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 5px 8px;
+  font-size: clamp(0.69rem, 0.91vw, 0.82rem);
+  font-weight: 750;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.y-samples .flavour-swatch img {
+  width: clamp(44px, 4.1vw, 62px);
+  height: auto;
+}
+.y-samples .flavour-swatch[data-selected="true"] {
+  background: white;
+  border-color: var(--green);
+  box-shadow:
+    inset 0 0 0 0.7px var(--green),
+    0 5px 18px #0438680b;
+}
+@media (hover: hover) {
+  .y-samples button:hover .flavour-swatch {
+    background: white;
+  }
+}
+.y-wave {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  bottom: calc(100% - 1px);
+  height: clamp(38px, 4.4vw, 78px);
+  pointer-events: none;
+}
+.y-hero-wave {
+  bottom: -1px;
+  left: -12%;
+  width: 124%;
+  max-width: none;
+}
+@media (min-width: 1650px) {
+  .y-scene {
+    left: calc(50% - 225px);
+    width: 1200px;
+  }
+  .y-art {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 14% 86%,
+      transparent
+    );
+  }
+}
+@media (max-width: 1080px) {
+  .y-hero-in {
+    width: 89%;
+  }
+  .y-copy {
+    width: 46%;
+  }
+  .y-line {
+    font-size: 1rem;
+  }
+  .y-hero {
+    --height: 570px;
+  }
+  .y-copy h1 {
+    font-size: clamp(5rem, 9vw, 6.45rem);
+  }
+  .y-scene {
+    left: 36%;
+    right: -3%;
+  }
+  .y-art {
+    mask-image: linear-gradient(to right, transparent, black 19%);
+  }
+  .y-actions .button {
+    min-height: 49px;
+    padding-inline: 20px;
+    font-size: 0.9rem;
+  }
+}
+@media (min-width: 741px) and (max-width: 900px) {
+  .y-hero {
+    --height: 530px;
+  }
+  .y-copy {
+    width: 48%;
+  }
+  .y-line {
+    max-width: 96%;
+    font-size: 0.93rem;
+  }
+  .y-scene {
+    left: 36%;
+    right: -5%;
+  }
+  .y-samples .flavour-swatch {
+    font-size: 0.62rem;
+  }
+  .y-samples {
+    width: 108%;
+    max-width: 108%;
+  }
+  .y-type {
+    font-size: 0.74rem;
+  }
+  .y-actions .button {
+    font-size: 0.84rem;
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 740px) {
+  .y-hero {
+    height: auto;
+    --art-height: clamp(245px, 74vw, 354px);
+    background: linear-gradient(
+      176deg,
+      var(--wash) 12%,
+      color-mix(in srgb, var(--wash) 76%, var(--edge)) 56%,
+      var(--edge)
+    );
+  }
+  .y-hero-in {
+    display: block;
+    width: 100%;
+    padding-block: 31px 0;
+  }
+  .y-copy {
+    width: 100%;
+    padding: 0 12px 51px;
+    text-align: center;
+  }
+  .y-copy h1 {
+    font-size: clamp(3.75rem, 14vw, 5.4rem);
+    margin: 11px 0 0;
+    align-items: center;
+    display: block;
+    white-space: nowrap;
+  }
+  .y-type,
+  .y-actions,
+  .y-samples {
+    justify-content: center;
+  }
+  .y-type {
+    font-size: 0.68rem;
+  }
+  .y-copy h1 .yola-logo {
+    width: 2.05em;
+    vertical-align: -0.23em;
+    margin: 0;
+  }
+  .y-taste {
+    margin: 0 0 0 -0.06em;
+    font-size: 1.03em;
+    line-height: 1.09;
+  }
+  .y-hero[data-long="true"] h1,
+  .y-hero[data-flavour="chocolate"] h1 {
+    font-size: min(10.8vw, 4.35rem);
+  }
+  .y-hero[data-long="true"] .y-taste,
+  .y-hero[data-flavour="chocolate"] .y-taste {
+    font-size: 0.88em;
+    line-height: 1.32;
+  }
+  .y-line {
+    font-size: 0.94rem;
+    max-width: 340px;
+    line-height: 1.48;
+    margin: 19px auto 0;
+    min-height: 3em;
+    text-wrap: balance;
+  }
+  .y-scene {
+    inset: auto 0 185px;
+    height: var(--art-height);
+    width: min(100%, 560px);
+    margin: auto;
+  }
+  .y-art {
+    inset: -5% -3% -6%;
+    mask-image: linear-gradient(transparent, black 20% 78%, transparent);
+  }
+  .y-lift {
+    top: 48%;
+    height: 102%;
+    width: 60%;
+  }
+  .y-actions {
+    margin-top: calc(var(--art-height) + 11px);
+  }
+  .y-actions .button {
+    min-height: 48px;
+  }
+  .y-samples {
+    margin: 18px auto 0;
+    gap: clamp(2px, 0.95vw, 5px);
+    max-width: 390px;
+  }
+  .y-samples .flavour-swatch {
+    background: rgb(255 255 255 / 54%);
+    font-size: clamp(0.6rem, 2.84vw, 0.76rem);
+    padding: 5px 4px 7px;
+    gap: 3px;
+  }
+  .y-samples .flavour-swatch img {
+    width: 43px;
+  }
+  .y-samples .flavour-tick {
+    right: -3px;
+    top: -3px;
+  }
+  .y-samples .flavour-choice {
+    border-radius: 14px;
+  }
+  .y-actions .button {
+    padding-inline: 23px;
+    font-size: 0.9rem;
+  }
+  .y-copy {
+    pointer-events: none;
+  }
+  .y-copy button,
+  .y-copy a {
+    pointer-events: auto;
+  }
+  .y-wave {
+    height: 34px;
+  }
+}
+@media (min-width: 560px) and (max-width: 740px) {
+  .y-art {
+    mask-image: radial-gradient(ellipse 53% 53%, black 70%, transparent 100%);
+  }
+}
+@media (max-width: 368px) {
+  .y-samples {
+    gap: 2px;
+  }
+  .y-samples .flavour-swatch {
+    padding-inline: 2px;
+  }
+  .y-samples .flavour-swatch img {
+    width: 39px;
+  }
+  .y-copy h1 {
+    font-size: 14vw;
+  }
+  .y-line {
+    font-size: 0.83rem;
+  }
+  .y-actions .button {
+    font-size: 0.8rem;
+    padding-inline: 22px;
+  }
+}
+
+/* Vertical, tap-through flavour spot */
+.y-story {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(93vw, 430px, 54dvh);
+  height: fit-content;
+  max-height: 94dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--ice);
+  border: 0;
+}
+.y-story::backdrop {
+  background: #031438b8;
+  backdrop-filter: blur(6px);
+}
+.y-story-inner {
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 9/15;
+  width: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+.y-story-visual,
+.y-story-visual > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.y-story[data-flavour] .y-story-visual {
+  background: linear-gradient(180deg, var(--wash), var(--edge));
+}
+.y-story-visual {
+  background: var(--ice);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  z-index: -1;
+  overflow: hidden;
+}
+.y-story-visual > img {
+  object-fit: cover;
+  object-position: 40% center;
+  mask-image: linear-gradient(
+    transparent 15%,
+    black 47%,
+    black 85%,
+    transparent 100%
+  );
+  z-index: -1;
+}
+.y-story-visual strong,
+.y-story-visual em {
+  line-height: 0.9;
+  font-size: 21cqw;
+  animation: y-pop 0.54s cubic-bezier(0.25, 1.3, 0.4, 1) both;
+}
+.y-story-visual strong {
+  font-size: 19cqw;
+  margin-top: 17%;
+  line-height: 0;
+}
+.y-story-visual strong .yola-logo {
+  width: 1.88em;
+  vertical-align: middle;
+}
+.y-moment {
+  display: flex;
+  align-items: center;
+  gap: 6cqw;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.y-moment .yola-logo {
+  width: 30%;
+}
+.y-moment-photo {
+  width: 100%;
+  aspect-ratio: 1.5;
+  overflow: hidden;
+}
+.y-moment-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: y-kenburns 4.55s ease-out both;
+}
+.y-moment .y-moment-photo + em {
+  font-size: clamp(22px, 9cqw, 44px);
+  color: var(--ink);
+  rotate: -4deg;
+}
+@keyframes y-kenburns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.055);
+  }
+}
+.y-story-visual em {
+  font-family: var(--font-yola-display);
+  font-style: normal;
+  font-size: 16cqw;
+  color: var(--flavour);
+  rotate: -7deg;
+  animation-delay: 0.18s;
+}
+.y-story-visual em[data-long="true"] {
+  font-size: 15cqw;
+}
+.y-story-pack {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  height: 51%;
+  translate: -50% 0;
+  aspect-ratio: 3/4;
+  animation: y-pop 0.7s 0.32s cubic-bezier(0.25, 1.24, 0.4, 1) both;
+}
+.y-story-pack img {
+  animation: y-dance 3.8s ease-in-out infinite;
+}
+@keyframes y-dance {
+  0%,
+  100% {
+    rotate: -13deg;
+    scale: 1;
+  }
+  50% {
+    rotate: 13deg;
+    scale: 1.08;
+  }
+}
+.y-story-controls {
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+  padding: 26px 16px 0;
+}
+.y-story-round {
+  border: none;
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  background: white;
+  color: var(--ink);
+  height: 38px;
+  width: 38px;
+}
+.y-story-round svg {
+  width: 20px;
+}
+.y-story-track {
+  display: flex;
+  gap: 5px;
+  position: absolute;
+  inset: 0 16px auto;
+}
+.y-story-track button {
+  flex: 1;
+  height: 26px;
+  padding: 0;
+  position: relative;
+  border: none;
+  background: transparent;
+  overflow: hidden;
+}
+.y-story-track button::before,
+.y-story-track i {
+  position: absolute;
+  inset: 11px 0 10px;
+  border-radius: 5px;
+  background: white;
+  content: "";
+}
+.y-story-track button[data-viewed="true"]::before,
+.y-story-track i {
+  background: var(--ink);
+}
+.y-story-track button i {
+  animation: y-time 4.5s linear both;
+  transform-origin: left;
+  animation-duration: 4.5s !important;
+}
+@keyframes y-time {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.y-story-inner[data-paused="true"] * {
+  animation-play-state: paused;
+}
+.y-story-inner[data-paused="true"]
+  .y-story-visual
+  :is(strong, em, .y-story-pack) {
+  animation: none;
+}
+.y-story-end {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 6px;
+  bottom: 4%;
+  left: 0;
+  right: 0;
+}
+.y-other-story {
+  padding: 9px 4px;
+  font-size: clamp(0.72rem, 3.5cqw, 1rem);
+  font-weight: 800;
+  color: var(--ink);
+  border: 0;
+  background: none;
+}
+.y-story-end .button {
+  font-size: clamp(0.72rem, 3.5cqw, 1rem);
+  padding: 10px 4cqw;
+}
+@media (prefers-reduced-motion: reduce) {
+  .y-story-inner .y-story-visual *,
+  .y-float,
+  .y-lift .y-pack,
+  .y-copy .y-taste,
+  .y-scene {
+    animation: none;
+  }
+}
+
+/* Range cards and the flavour picker */
+.y-range {
+  text-align: center;
+  padding-block: clamp(22px, 2.45vw, 46px) clamp(80px, 8vw, 124px);
+}
+.y-range .y-heading,
+.y-match h2,
+.y-social h2,
+.y-questions h2 {
+  font-size: clamp(2.4rem, 3.95vw, 4rem);
+  letter-spacing: -0.045em;
+  margin: 0;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.y-heading em {
+  font:
+    400 1.1em/1 var(--font-yola-display),
+    cursive;
+  position: relative;
+  color: var(--green);
+  display: inline-block;
+  transform: rotate(-4deg);
+  letter-spacing: -0.015em;
+}
+.y-range .y-brush {
+  width: 72%;
+  left: 25%;
+  bottom: -0.19em;
+}
+.y-range-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 42px 0 28px;
+  text-align: left;
+}
+.y-range-panel {
+  position: relative;
+  isolation: isolate;
+  border-radius: 32px;
+  min-height: clamp(245px, 20vw, 310px);
+  padding: clamp(20px, 2.6vw, 40px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  overflow: clip;
+}
+.y-range-panel.is-stirred {
+  background: linear-gradient(114deg, #ddf3ff, #88d4ff);
+}
+.y-range-panel.is-drinkable {
+  background: linear-gradient(114deg, #fff2c5, #ffcf4f);
+}
+.y-range-panel > div:first-child {
+  width: 52%;
+  z-index: 2;
+}
+.y-range-panel h3 {
+  font-size: clamp(1.75rem, 2.35vw, 2.6rem);
+  line-height: 1.02;
+  margin: 0;
+}
+.y-range-panel p {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  margin: 15px 0 22px;
+  font-weight: 600;
+}
+.y-panel-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.y-panel-go svg {
+  box-sizing: content-box;
+  background: white;
+  padding: 7px;
+  border-radius: 50%;
+  transition: rotate 0.32s;
+}
+.y-range-packs {
+  position: absolute;
+  right: -4%;
+  width: 55%;
+  top: 7%;
+  height: 92%;
+}
+.y-range-packs::before {
+  content: "";
+  position: absolute;
+  inset: auto -20% -38% -2%;
+  height: 120%;
+  background: url(/brand/effects/milk-arc.png) no-repeat center / contain;
+  transform: rotate(-16deg);
+}
+.y-range-packs img {
+  object-fit: contain;
+  transition: transform 0.4s cubic-bezier(0.33, 0.82, 0.41, 1.3);
+}
+.y-range-packs img:first-child {
+  transform: translate(-19%, 4%) rotate(-16deg) scale(0.74);
+}
+.y-range-packs img:nth-child(2) {
+  transform: translate(20%, -4%) rotate(21deg) scale(0.74);
+}
+.y-range-packs img:last-child {
+  transform: translate(-1%, 10%) rotate(4deg) scale(0.88);
+}
+.y-range-panel:is(:hover, :focus-visible) img:first-child {
+  transform: translate(-24%, -2%) rotate(-20deg) scale(0.74);
+}
+.y-range-panel:is(:hover, :focus-visible) img:nth-child(2) {
+  transform: translate(25%, -7%) rotate(23deg) scale(0.76);
+}
+.y-range-panel:is(:hover, :focus-visible) img:last-child {
+  transform: translate(-2%, 4%) rotate(-4deg) scale(0.97);
+}
+.y-range-panel:hover .y-panel-go svg {
+  rotate: 90deg;
+}
+.y-match {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    var(--wash),
+    color-mix(in srgb, var(--wash) 64%, white)
+  );
+}
+.y-match-name .yola-logo {
+  width: 2.05em;
+  vertical-align: -0.24em;
+}
+.y-match-in {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: clamp(45px, 5vw, 78px) 4%;
+  gap: 4%;
+}
+.y-match-copy {
+  max-width: 485px;
+}
+.y-match-copy h2 {
+  margin-bottom: 32px;
+}
+.y-choice-taste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 16px;
+}
+.y-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-bottom: 22px;
+}
+.y-choice button,
+.y-shuffle {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  border: 2px solid transparent;
+  border-radius: 45px;
+  background: white;
+  color: var(--ink);
+  padding: 10px 17px;
+  font-size: 0.94rem;
+  font-weight: 750;
+  transition: 0.22s;
+}
+.y-choice button:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--ink);
+}
+.y-choice button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.y-shuffle {
+  background: none;
+  padding-inline: 0;
+}
+.y-shuffle svg {
+  transition: rotate 0.42s;
+}
+.y-shuffle:hover svg {
+  rotate: 150deg;
+}
+.y-match-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+}
+.y-match-splash {
+  position: absolute;
+  width: 100%;
+  max-width: 520px;
+  height: 71%;
+  object-fit: contain;
+  z-index: -1;
+  top: -2%;
+}
+.y-match-pack {
+  width: 65%;
+  height: clamp(210px, 22vw, 325px);
+  object-fit: contain;
+  rotate: 8deg;
+  animation: y-pop 0.5s ease-out;
+  filter: drop-shadow(0 12px 10px #492c251a);
+  transition: rotate 0.25s;
+}
+.y-match-result:hover .y-match-pack {
+  rotate: 0deg;
+}
+.y-match-name {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  margin: 10px 0 18px;
+  font-size: 0.94rem;
+}
+.y-match-name strong {
+  font: 800 1.8rem/1.1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.y-social.page-container {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  background: var(--ink);
+  margin-block: clamp(48px, 6vw, 100px);
+  overflow: hidden;
+  border-radius: 26px;
+}
+.y-social-pic {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  aspect-ratio: 1.5;
+}
+.y-social-pic > img {
+  object-fit: cover;
+}
+.y-social-play {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  padding: 0 0 0 3px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: white;
+  color: var(--ink);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 14px #04386830;
+}
+.y-social-play:is(:hover, :focus-visible) {
+  color: white;
+  background: var(--green);
+}
+.y-social-copy {
+  text-align: center;
+  padding: 28px 18px;
+}
+.y-social h2 {
+  color: white;
+  font-size: clamp(2.3rem, 4vw, 4.8rem);
+}
+.y-social h2 .yola-logo {
+  display: block;
+  margin: 0.14em auto 0.05em;
+  width: 2.7em;
+}
+.y-social .button {
+  background: white;
+  color: var(--ink);
+  margin-top: 25px;
+}
+.y-questions {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 45px;
+  padding-bottom: clamp(46px, 6.2vw, 90px);
+}
+.y-questions h2 {
+  font-size: clamp(2.2rem, 3.8vw, 3.7rem);
+}
+.y-questions details {
+  border-top: 1px solid #cdd9ed;
+  line-height: 1.75;
+}
+.y-questions details[open] {
+  padding-bottom: 22px;
+}
+.y-questions details:last-child {
+  border-bottom: 1px solid #cdd9ed;
+}
+.y-questions summary {
+  list-style: none;
+  cursor: pointer;
+  font: 700 1.22rem/1.4 var(--font-display);
+  padding: 20px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.y-questions summary::-webkit-details-marker {
+  display: none;
+}
+.y-questions summary::after {
+  content: "+";
+  color: var(--green);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.y-questions details[open] summary::after {
+  content: "−";
+}
+.y-questions p {
+  color: var(--muted);
+}
+.y-questions h3 {
+  font-size: 1.05rem;
+  margin-bottom: 8px;
+}
+.y-questions a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 700;
+}
+.y-featured {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+}
+.y-partner {
+  background: var(--ice);
+  padding-block: 45px;
+}
+.y-partner > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 22px;
+  align-items: center;
+}
+.y-partner h2 {
+  font-size: clamp(1.7rem, 3vw, 2.7rem);
+  margin-bottom: 10px;
+}
+.y-partner p {
+  margin-bottom: 0;
+}
+.y-partner .button {
+  flex-shrink: 0;
+}
+@media (max-width: 950px) {
+  .y-range-panels {
+    gap: 16px;
+  }
+  .y-range-panel > div:first-child {
+    width: 49%;
+  }
+  .y-range-packs {
+    width: 46%;
+    right: 1%;
+  }
+  .y-range-panel.is-stirred .y-range-packs img:nth-child(2) {
+    transform: translate(14%, -8%) rotate(16deg) scale(0.72);
+  }
+  .y-range-panel.is-stirred .y-range-packs img:first-child {
+    transform: translate(-17%, -1%) rotate(-14deg) scale(0.72);
+  }
+  .y-range-panel p {
+    font-size: 0.85rem;
+  }
+
+  .y-choice button {
+    font-size: 0.85rem;
+    padding: 9px 12px;
+  }
+  .y-social-pic {
+    aspect-ratio: auto;
+    align-self: stretch;
+    min-height: 265px;
+  }
+  .y-social-pic > img {
+    object-position: center;
+  }
+}
+@media (max-width: 740px) {
+  .y-range-panels,
+  .y-social.page-container,
+  .y-match-in,
+  .y-questions {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .y-range {
+    padding-block: 24px 68px;
+  }
+  .y-range .y-heading {
+    font-size: clamp(1.95rem, 7.9vw, 2.7rem);
+  }
+  .y-range-panels {
+    margin: 31px 0 18px;
+  }
+  .y-range-panel {
+    min-height: 225px;
+    padding: 23px;
+    border-radius: 24px;
+  }
+  .y-social.page-container {
+    gap: 0;
+    margin-block: 40px;
+  }
+  .y-social-pic {
+    aspect-ratio: 1.5;
+    min-height: 0;
+  }
+  .y-social-copy {
+    padding: 25px 15px 32px;
+  }
+  .y-social h2 {
+    font-size: 2.6rem;
+  }
+  .y-social h2 .yola-logo {
+    display: inline-block;
+    width: 1.75em;
+    margin: 0;
+  }
+  .y-social .button {
+    margin-top: 20px;
+  }
+  .y-match-in {
+    padding: 36px 0 40px;
+    gap: 0;
+  }
+  .y-match-copy,
+  .y-match-copy h2 {
+    max-width: none;
+    text-align: center;
+  }
+  .y-match h2 {
+    margin-bottom: 24px;
+  }
+  .y-choice-taste,
+  .y-choice {
+    justify-content: center;
+    padding-bottom: 14px;
+    gap: 6px;
+  }
+  .y-choice button {
+    padding: 8px 11px;
+  }
+  .y-shuffle {
+    padding: 8px 15px;
+  }
+  .y-questions summary {
+    font-size: 1.11rem;
+  }
+  .y-partner > div {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 380px) {
+  .y-range-panel {
+    padding-inline: 16px;
+  }
+  .y-range-panel h3 {
+    font-size: 1.55rem;
+  }
+  .y-panel-go {
+    font-size: 0.81rem;
+    white-space: nowrap;
+  }
+  .y-panel-go svg {
+    padding: 5px;
+  }
+  .y-choice button {
+    padding-inline: 8px;
+    font-size: 0.8rem;
+  }
+}

@@ -1,196 +1,281 @@
 "use client";
 
-import Image from "next/image";
-import Link from "./LocalizedLink";
-import { MapPin, Milk, Package } from "lucide-react";
-import { useLanguage } from "@/components/SiteShell";
-import { products } from "@/lib/products";
-import type { Product } from "@/lib/products";
-import ProductCard from "./ProductCard";
-import HomeDiscovery from "./HomeDiscovery";
+import { followScroll } from "./scrollMotion";
 
-const featuredSlugs = [
-  "stirred-strawberry-500g",
-  "stirred-chocolate-500g",
-  "drinkable-vanilla-330g",
-  "stirred-nature-2.5kg",
-];
+import Image from "next/image";
+
+import { useState } from "react";
+import { Dices, Music2, Plus } from "lucide-react";
+import {
+  products,
+  flavors,
+  flavorOrder,
+  categories,
+  sizeLabels,
+  type Product,
+} from "@/lib/products";
+import { getProductContent } from "@/lib/product-content";
+import { company } from "@/lib/company";
+import { useLanguage } from "./SiteShell";
+import Link from "./LocalizedLink";
+import HomeDiscovery from "./HomeDiscovery";
+import Campaign, { Brush, BreakPhoto } from "./Campaign";
+import FlavourSwatch from "./FlavourSwatch";
+import YolaLogo from "./YolaLogo";
+
+const ranges = [
+  {
+    key: "stirred",
+    packs: [
+      "stirred-chocolate-500g",
+      "stirred-nature-500g",
+      "stirred-strawberry-500g",
+    ],
+  },
+  {
+    key: "drinkable",
+    packs: [
+      "drinkable-strawberry-330g",
+      "drinkable-nature-330g",
+      "drinkable-vanilla-330g",
+    ],
+  },
+] as const;
+
+function RangeLinks() {
+  const { language, copy } = useLanguage();
+  const fr = language === "fr";
+  return (
+    <section className="y-range page-container">
+      <h2 ref={followScroll} className="y-heading">
+        {fr ? "Explorez nos " : "Explore our "}
+        <em>
+          {fr ? "gammes" : "range"}
+          <Brush />
+        </em>
+      </h2>
+      <div className="y-range-panels">
+        {ranges.map(({ key, packs }) => (
+          <Link
+            ref={followScroll}
+            className={"y-range-panel is-" + key}
+            href={"/products/category/" + key}
+            key={key}
+          >
+            <div>
+              <h3>
+                {
+                  copy.home[
+                    key === "stirred" ? "stirredTitle" : "drinkableTitle"
+                  ]
+                }
+              </h3>
+              <p>
+                {copy.home[key === "stirred" ? "stirredText" : "drinkableText"]}
+              </p>
+              <span className="y-panel-go">
+                <Plus aria-hidden="true" size={17} />
+                {copy.common.discover}
+              </span>
+            </div>
+            <div className="y-range-packs" aria-hidden="true">
+              {packs.map((slug) => (
+                <Image
+                  src={products.find((p) => p.slug === slug)!.image}
+                  alt=""
+                  key={slug}
+                  fill
+                  sizes="(max-width: 740px) 51vw, (max-width: 1360px) 26vw, 337px"
+                />
+              ))}
+            </div>
+          </Link>
+        ))}
+      </div>
+      <Link href="/products" className="text-link">
+        {copy.common.viewAll}
+      </Link>
+    </section>
+  );
+}
+
+const picks = [
+  ["stirred", "À la cuillère", "Spoonfuls"],
+  ["drinkable", "À boire", "To drink"],
+  ["family", "À partager", "To share"],
+] as const;
+type Mode = (typeof picks)[number][0];
+const pool = (mode: Mode) =>
+  products.filter((p) =>
+    mode === "family"
+      ? p.size === "2.5kg"
+      : mode === "drinkable"
+        ? p.category === "drinkable" && p.size === "330g"
+        : p.category === "stirred" && p.size === "500g",
+  );
+const starter = pool("stirred").find((p) => p.flavor === "chocolate")!;
+
+function Match() {
+  const { language, copy } = useLanguage();
+  const fr = language === "fr";
+  const [mode, setMode] = useState<Mode>("stirred");
+  const [pick, setPick] = useState<Product>(starter);
+  const options = pool(mode);
+  const result = getProductContent(pick, language);
+  function choose(next: Mode) {
+    const list = pool(next);
+    setMode(next);
+    setPick(list.find((p) => p.flavor === pick.flavor) ?? list[0]);
+  }
+  function shuffle() {
+    const other = options.filter((p) => p.slug !== pick.slug);
+    setPick(other[Math.floor(Math.random() * other.length)]);
+  }
+  return (
+    <section id="yola-match" className="y-match" data-flavour={pick.flavor}>
+      <svg
+        className="y-wave"
+        viewBox="0 0 1440 70"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          fill="var(--wash)"
+          stroke="white"
+          strokeWidth="5"
+          d="M0 29C300 122 632 -20 943 19S1276 75 1440 12H1450V90H-10V29Z"
+        />
+      </svg>
+      <div className="page-container y-match-in">
+        <div className="y-match-copy">
+          <h2>
+            {fr ? "Une envie de " : "In the mood for "}
+            <YolaLogo />
+            {fr ? " ?" : "?"}
+          </h2>
+          <div
+            className="y-choice"
+            role="group"
+            aria-label={fr ? "Comment le déguster ?" : "How do you enjoy it?"}
+          >
+            {picks.map(([key, f, e]) => (
+              <button
+                key={key}
+                aria-pressed={mode === key}
+                onClick={() => choose(key)}
+              >
+                {fr ? f : e}
+              </button>
+            ))}
+          </div>
+          <div
+            className="y-choice-taste"
+            role="group"
+            aria-label={copy.products.flavor}
+          >
+            {flavorOrder.map((flavor) => {
+              const yola = options.find((p) => p.flavor === flavor);
+              return (
+                yola && (
+                  <button
+                    key={flavor}
+                    onClick={() => setPick(yola)}
+                    className="flavour-choice"
+                    aria-pressed={pick.slug === yola.slug}
+                  >
+                    <FlavourSwatch
+                      flavor={flavor}
+                      selected={pick.slug === yola.slug}
+                    />
+                  </button>
+                )
+              );
+            })}
+          </div>
+          <button className="y-shuffle" onClick={shuffle}>
+            <Dices size={22} />
+            {fr ? "Surprenez-moi" : "Surprise me"}
+          </button>
+        </div>
+        <Link
+          ref={followScroll}
+          className="y-match-result"
+          href={"/products/" + pick.slug}
+        >
+          <Image
+            className="y-match-splash"
+            src="/brand/effects/milk-arc.png"
+            width={550}
+            height={360}
+            alt=""
+          />
+          <Image
+            className="y-match-pack"
+            src={pick.image}
+            key={pick.slug}
+            width={280}
+            height={373}
+            sizes="(max-width: 650px) 50vw, 300px"
+            alt={result.alt}
+          />
+          <span className="y-match-name" aria-live="polite">
+            <strong>
+              <YolaLogo /> {flavors[language][pick.flavor]}
+            </strong>
+            <span>
+              {categories[language][pick.category]} · {sizeLabels[pick.size]}
+            </span>
+          </span>
+          <span className="button button-primary">
+            {copy.common.viewProduct}
+          </span>
+        </Link>
+      </div>
+    </section>
+  );
+}
 
 export default function HomePage() {
   const { copy, language } = useLanguage();
-  const featured = featuredSlugs
-    .map((slug) => products.find((item) => item.slug === slug))
-    .filter((item): item is Product => Boolean(item));
-
+  const fr = language === "fr";
   return (
     <>
-      <section className="home-hero" aria-labelledby="home-title">
-        <Image
-          className="home-hero-image"
-          src="/brand/range-hero-milk.png"
-          alt={
-            language === "fr"
-              ? "Bouteilles et pots de yaourt YOLA dans une composition avec du lait"
-              : "YOLA yogurt bottles and pots in a milk-splash composition"
-          }
-          fill
-          priority
-          sizes="100vw"
-        />
-        <div className="home-hero-shade" />
-        <div className="page-container home-hero-content">
-          <span className="eyebrow">
-            <MapPin size={15} /> {copy.home.eyebrow}
-          </span>
-          <h1 className="hero-statement" id="home-title">
-            {copy.home.hero}
-          </h1>
-          <p className="hero-description">{copy.home.intro}</p>
-          <div className="hero-actions">
-            <Link className="button button-primary" href="/products">
-              {copy.common.explore}
-            </Link>
-            <Link className="button button-quiet" href="/about">
-              {copy.nav.about}
-            </Link>
-            <Link className="button button-quiet" href="/find-our-products">
-              <MapPin size={17} aria-hidden="true" /> {copy.nav.findProducts}
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="range-section page-container"
-        aria-labelledby="range-title"
-      >
-        <div className="section-heading">
-          <div>
-            <h2 className="brand-script" id="range-title">
-              {copy.home.exploreTitle}
-            </h2>
-            <p>{copy.home.exploreIntro}</p>
-          </div>
-          <Image
-            className="range-heading-logo"
-            src="/brand/logos/yola.png"
-            alt="Yola"
-            width={126}
-            height={75}
-          />
-        </div>
-        <div className="range-paths">
-          <Link
-            href="/products/category/stirred"
-            className="range-path stirred-path"
+      <Campaign />
+      <RangeLinks />
+      <Match />
+      <section ref={followScroll} className="page-container y-social">
+        <BreakPhoto />
+        <div className="y-social-copy">
+          <h2>
+            {fr ? (
+              <>
+                La pause <YolaLogo />
+              </>
+            ) : (
+              <>
+                Take a <YolaLogo /> break
+              </>
+            )}
+          </h2>
+          <a
+            className="button"
+            href={company.yolaTikTok}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            <div className="range-path-copy">
-              <h3 className="brand-script">{copy.home.stirredTitle}</h3>
-              <p>{copy.home.stirredText}</p>
-              <span className="text-link">{copy.common.discover}</span>
-            </div>
-            <Image
-              src="/brand/products/stirred-500g-strawberry.png"
-              alt={
-                language === "fr"
-                  ? "Yaourt brassé YOLA Fraise 500 g"
-                  : "YOLA Strawberry stirred yogurt 500 g"
-              }
-              width={225}
-              height={300}
-            />
-          </Link>
-          <Link
-            href="/products/category/drinkable"
-            className="range-path drinkable-path"
-          >
-            <div className="range-path-copy">
-              <h3 className="brand-script">{copy.home.drinkableTitle}</h3>
-              <p>{copy.home.drinkableText}</p>
-              <span className="text-link">{copy.common.discover}</span>
-            </div>
-            <Image
-              src="/brand/products/drinkable-330g-vanilla.png"
-              alt={
-                language === "fr"
-                  ? "Yaourt à boire YOLA Vanille 330 g"
-                  : "YOLA Vanilla drinking yogurt 330 g"
-              }
-              width={195}
-              height={295}
-            />
-          </Link>
+            <Music2 size={19} />
+            {fr ? "Suivre YOLA sur TikTok" : "Follow YOLA on TikTok"}
+          </a>
         </div>
       </section>
-
-      <section className="featured-section" aria-labelledby="featured-title">
-        <div className="page-container">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow green">{copy.home.featuredEyebrow}</span>
-              <h2 className="brand-script" id="featured-title">
-                {copy.home.featuredTitle}
-              </h2>
-            </div>
-            <Link className="text-link dark" href="/products">
-              {copy.common.viewAll}
-            </Link>
-            <Link className="text-link dark" href="/pricing">
-              {language === "fr" ? "Tarifs revendeurs" : "Reseller prices"}
-            </Link>
-          </div>
-          <div className="product-grid featured-grid">
-            {featured.map((product) => (
-              <ProductCard key={product.slug} product={product} />
-            ))}
-          </div>
-        </div>
-      </section>
-
       <HomeDiscovery />
-      <section className="company-band">
-        <div className="page-container company-band-inner">
-          <div>
-            <span className="eyebrow">{copy.home.companyEyebrow}</span>
-            <h2>{copy.home.companyTitle}</h2>
-            <p>{copy.home.companyText}</p>
-            <Link className="text-link dark" href="/about">
-              {copy.common.discover}
-            </Link>
-          </div>
-          <div className="company-band-art">
-            <Image
-              src="/brand/logos/soeicam.png"
-              alt="SOEICAM"
-              width={320}
-              height={130}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="dairy-teaser page-container">
-        <div className="dairy-teaser-icon">
-          <Milk size={52} strokeWidth={1.4} />
-        </div>
-        <div>
-          <span className="eyebrow green">{copy.home.dairyEyebrow}</span>
-          <h2 className="brand-script">{copy.home.dairyTitle}</h2>
-          <p>{copy.home.dairyText}</p>
-        </div>
-        <Link className="button button-outline" href="/dairy">
-          {copy.common.discover}
-        </Link>
-      </section>
-
-      <section className="contact-band">
-        <div className="page-container contact-band-inner">
-          <Package size={34} strokeWidth={1.4} />
+      <section className="y-partner">
+        <div className="page-container">
           <div>
             <h2>{copy.home.reachTitle}</h2>
             <p>{copy.home.reachText}</p>
           </div>
-          <Link className="button button-light" href="/contact">
+          <Link className="button button-primary" href="/contact">
             {copy.common.contact}
           </Link>
         </div>

@@ -8,7 +8,7 @@ function buildServer() {
   const server = new McpServer(mcpIdentity, {
     supportedProtocolVersions: mcpProtocolVersions,
     maxToolInputElements: 32,
-    instructions: "Read-only public SOEICAM catalogue. Prices are indicative XAF reseller prices; do not claim live stock, order acceptance or payment. No customer data or message submission tools are available.",
+    instructions: "Read-only public SOEICAM catalogue. Direct commercial enquiries to SOEICAM. Do not claim live stock, order acceptance or payment. No customer data or message submission tools are available.",
   });
   for (const tool of publicAgentTools) {
     server.registerTool(tool.name, {

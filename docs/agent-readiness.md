@@ -1,10 +1,10 @@
 # SOEICAM agent readiness
 
-## Scope and production baseline
+## Scope
 
-Implemented locally on 20 November 2026 in the existing bilingual Next.js app. This work does not itself publish a Hostinger deployment. Direct production HTTP requests during this task already returned robots.txt, sitemap.xml, canonical metadata and homepage Organization JSON-LD. The supplied audit may reflect a different snapshot or fetch path; its cause is not established.
+This document describes the local bilingual Next.js application. Deployment and checks on the production domain are separate steps.
 
-The public catalogue contains 22 products. Existing g/kg sales units, URLs, store-locator privacy controls and contact workflows are preserved. No customer data, credentials, email submission, order creation, payment, live stock or private outlet-management functions are exposed to agent tools.
+The public catalogue contains 22 products. The product URLs, g/kg sales units, store-locator privacy controls and contact workflows remain available. The tools provide catalogue and company information only. They cannot access customer records, send enquiries, place orders, take payment or manage outlets.
 
 ## Requested checks
 
@@ -12,43 +12,31 @@ The public catalogue contains 22 products. Existing g/kg sales units, URLs, stor
 | --- | --- | --- |
 | 1 | Parseable robots.txt | Static text route at /robots.txt, allows public content and disallows /api/. |
 | 2 | Content Signals | `Content-Signal: search=yes, ai-train=no`. This declares a preference; it does not technically prevent copying or training. |
-| 3 | Sitemap | /sitemap.xml lists all 76 canonical FR/EN public pages. |
+| 3 | Sitemap | /sitemap.xml lists 74 canonical URLs, 37 per language. |
 | 4 | Sitemap pointer | Absolute https://soeicam.com/sitemap.xml directive in robots.txt. |
-| 5 | Metadata and canonical | Existing bilingual metadata preserved; new pricing and terms pages use the same canonical/hreflang helpers. |
+| 5 | Metadata and canonical | Public pages use the same canonical and language-alternate helpers. |
 | 6 | Homepage JSON-LD | Server-rendered Organization, WebSite and WebPage blocks; Brand identifies Yola. |
 | 7 | Complete company entity | Verified company name, legal name, website, logo, address, email, telephone and customer-service contact. No unverified opening hours or certifications. |
-| 8 | External entity links | **Pending owner input.** Add approved official profile URLs to company.sameAs in src/lib/company.ts. Empty sameAs is omitted rather than inventing links. |
+| 8 | External entity links | The site links to the YOLA TikTok profile. Organization.sameAs stays empty until SOEICAM confirms its corporate profiles. |
 | 9 | Multiple schema types | Organization, Brand, WebSite, WebPage, Product, ProductGroup, BreadcrumbList and Article across relevant pages. |
 | 10 | Company and legal links | Footer links About, Contact, Privacy and Terms; terms are bilingual website-use notes, not a complete sales contract or compliance guarantee. |
-| 11 | Public prices | Homepage and footer link to /fr/pricing or /en/pricing. Full price tables are server-rendered, also available in Markdown and tools. |
+| 11 | Commercial enquiries | Visitors can ask SOEICAM about supply through the professional and contact pages. There is no public price table. |
 | 12 | llms.txt | /llms.txt provides company context, bilingual key pages, all product links and agent resources. |
 | 13 | Markdown negotiation | Known public pages return text/markdown for an explicit preferred Accept: text/markdown. Explicit /markdown/fr/... and /markdown/en/... alternatives are also available. |
 | 14 | Link headers | Canonical, Markdown alternate, llms.txt describedby and MCP service-desc links on public HTML/negotiated responses. |
-| 15 | WebMCP | Three real read-only tools registered on page load when document.modelContext or legacy navigator.modelContext is supported. No compatibility shim pretends unsupported browsers have native WebMCP. |
+| 15 | WebMCP | Two read-only tools registered on page load when document.modelContext or legacy navigator.modelContext is supported. No compatibility shim pretends unsupported browsers have native WebMCP. |
 | 16 | MCP discovery and service | Requested /.well-known/mcp/server-card.json compatibility card plus current /mcp/server-card discovery, backed by a working /mcp endpoint. |
 
-## Prices and public tool boundaries
+## Public tool boundaries
 
-The shared price source is src/lib/pricing.ts. XAF is the currency code; FCFA is the display label. Prices are per pack, indicative, and subject to confirmation. Recommended resale prices are not imposed. The delivery price is not a promise that transport or taxes are included. An enquiry does not create an accepted order or payment.
+MCP and WebMCP expose two read-only tools.
 
-| Range | Pack | Delivery price FCFA | Recommended resale FCFA |
-| --- | --- | ---: | ---: |
-| Drinking | 250 g | 350 | 400 |
-| Drinking | 330 g | 425 | 500 |
-| Drinking | 500 g | 650 | 800 |
-| Stirred | 250 g | 425 | 500 |
-| Stirred | 500 g | 850 | 1,000 |
-| Stirred | 1 kg | 1,650 | 2,000 |
-| Stirred | 2.5 kg | 3,950 | 4,500 |
-| Stirred | 10 kg | 15,500 | 18,500 |
+- `get_company_information` returns company details and links to the catalogue, professional enquiries and contact channels.
+- `search_yola_products` searches by language, category, size and flavour. Results include product names, descriptions, images and URLs.
 
-Tools shared by WebMCP and MCP:
+Reseller prices are absent from search results, discovery documents and Markdown. Each product’s Markdown links to an enquiry with that product selected. SOEICAM confirms commercial terms directly.
 
-- get_company_information: public company identity and contact links.
-- search_yola_products: bounded, validated catalogue search by language, category, size and flavour.
-- get_yola_reseller_prices: owner-supplied indicative prices by range and format.
-
-All three tools are read-only. Unknown properties, unsupported enum values, excessive query lengths and invalid limits are rejected. The server limits request bodies to 32 KB and rejects unapproved Host/Origin values. Only the production domains and local development hosts are allowed; add an actual preview hostname deliberately if a hosted preview needs MCP access. There is no wildcard CORS access to the tool endpoint. Discovery cards are public with permissive CORS.
+Unknown properties, unsupported enum values, excessive query lengths and invalid limits are rejected. The server limits request bodies to 32 KB and rejects unapproved Host/Origin values. Only the production domains and local development hosts are allowed; add an actual preview hostname deliberately if a hosted preview needs MCP access. There is no wildcard CORS access to the tool endpoint. Discovery cards are public with permissive CORS.
 
 ## Content negotiation and caching
 
@@ -64,16 +52,16 @@ MCP uses the official @modelcontextprotocol/server SDK 2.4.0 and a stateless Web
 
 ## Verification and deployment
 
-- npm test: validation, product/privacy regressions, shared tools, mocked WebMCP registration, actual SDK protocol calls, hostile origins/hosts and payload limits.
-- npm run build: production Next.js build, TypeScript and static routes.
-- npm run qa:seo: server-rendered HTML, metadata, schema, catalogue links, redirects, 404s and sitemap.
-- npm run qa:agents: all 76 negotiated and explicit Markdown representations, headers, discovery documents and real HTTP MCP calls.
-- Generated summaries: docs/qa-results.json and docs/agent-qa-results.json. A local HTTP timing is not a field Core Web Vitals measurement.
-- Verified results: 25/25 regression tests, 76/76 HTML pages, 76/76 negotiated and explicit Markdown pages, 76 sitemap URLs and 27 legacy redirects. Native and forced-WASM production builds both passed. Browser checks at desktop, 768 px tablet and 390 px mobile confirmed readable prices without horizontal overflow; the native WebMCP catalogue tool returned the three 250 g cups with the correct 425/500 FCFA prices.
+Run these checks before release.
 
-Next.js and matching optional WASM SWC are pinned to 16.4.6; Nodemailer is patched to 10.1.4. npm audit reports zero vulnerabilities after these updates. CommonJS next.config.js, npm, the existing Node version and Webpack remain in place for the Hostinger environment. No TypeScript configuration-loader workaround is reintroduced.
+- `npm test` covers the removed pricing routes and data, shared tools, browser registration, SDK calls, payload limits and privacy controls.
+- `npm run build` builds the Next.js application and checks TypeScript.
+- `npm run qa:seo` checks initial HTML, metadata, schema, links, redirects, error responses and the sitemap against a running site.
+- `npm run qa:agents` checks both Markdown forms for the 74 canonical URLs, headers, discovery documents and MCP calls. It expects HTTP 404 for the retired pricing paths in both languages, the unprefixed path and both direct Markdown paths.
 
-After an approved GitHub push, deploy the new main revision in Hostinger with npm run build and .next output. Verify production Content-Type, Vary, Cache-Control and Link headers for both HTML and Markdown, and confirm Hostinger forwards POST /mcp rather than caching it. Purge any old CDN copy of robots.txt and llms.txt if necessary. Submit the sitemap in Search Console and run external schema validators. Review the website terms and provide official profile URLs before treating all editorial checks as complete.
+Consult `docs/qa-results.json` and `docs/agent-qa-results.json` for the results of the last recorded runs. Local response timings do not measure field Core Web Vitals.
+
+After deployment, check the production sitemap and the HTML and Markdown response headers. Confirm that Hostinger forwards requests to `POST /mcp`. Purge cached copies of retired pages, generated guides and discovery documents if needed. Inspect representative URLs in Search Console and check structured data with an external validator.
 
 ## Primary references
 

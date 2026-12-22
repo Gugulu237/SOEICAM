@@ -2,10 +2,9 @@ import { company } from "./company";
 import { translations } from "./i18n";
 import { categoryContent, categoryKeys, inCategory, pageContent, pagePath, type PageKey } from "./pages";
 import { guides, guideSlugs } from "./guides";
-import { products, categories, sizeLabels, type Language } from "./products";
+import { products, type Language } from "./products";
 import { getProductContent } from "./product-content";
 import { localizedPath } from "./locales";
-import { resellerPrices, pricingNote, formatPrice } from "./pricing";
 import { termsSections } from "./terms";
 import { privacySections } from "./privacy-copy";
 import { markdownPath, publicPaths } from "./site-paths";
@@ -40,7 +39,8 @@ export function pageMarkdown(language: Language, path: string): string | null {
     parts.push(content.short, `![${content.name}](${company.site}${product.image})`, ...content.paragraphs);
     section(language === "fr" ? "Goût et texture" : "Taste and texture", content.taste);
     section(language === "fr" ? "À savourer" : "Enjoy it", content.occasions.map((item) => `- ${item}`).join("\n"));
-    section(language === "fr" ? "Tarifs et disponibilité" : "Prices and availability", `[${getPageTitle(language, "pricing")}](${company.site}${localizedPath(language, "/pricing")})\n\n${copy.products.availability}`);
+    const enquiry = `/contact?product=${product.slug}${product.size === "10kg" ? "&type=foodservice" : ""}`;
+    section(language === "fr" ? "Disponibilité" : "Availability", `[${copy.products.availability}](${company.site}${localizedPath(language, enquiry)})`);
   } else if (guide) {
     const content = guides[language][guide];
     title = content.title;
@@ -76,19 +76,10 @@ export function pageMarkdown(language: Language, path: string): string | null {
         for (const item of copy.dairy.steps) section(item.title, item.body);
         section(copy.dairy.sourcesTitle, "- [FAO: Milk processing](https://www.fao.org/dairy-production-products/processing/en/)\n- [FAO: Dairy chain](https://www.fao.org/dairy-production-products/socio-economics/the-dairy-chain/en/)\n- [WHO: Listeriosis](https://www.who.int/news-room/fact-sheets/detail/listeriosis)");
         break;
-      case "pricing":
-        parts.push(pricingNote[language]);
-        parts.push([
-          language === "fr" ? "| Type | Format | Prix de livraison | Vente conseillée |" : "| Type | Size | Supply price | Recommended selling |",
-          "| --- | --- | --- | --- |",
-          ...resellerPrices.map((row) => `| ${categories[language][row.category]} | ${sizeLabels[row.size]} | ${formatPrice(row.supply, language)} | ${formatPrice(row.recommended, language)} |`),
-        ].join("\n"));
-        parts.push(language === "fr" ? "Devise : XAF (FCFA). Prix indicatifs par pot ou bouteille, sans garantie de stock ni offre de paiement en ligne." : "Currency: XAF (FCFA). Prices are per pack and indicative, not live stock or checkout offers.");
-        break;
       case "terms": for (const [heading, body] of termsSections[language]) section(heading, body); break;
       case "privacy": for (const [heading, body] of privacySections[language]) section(heading, body); break;
       case "professionals":
-        parts.push(copy.home.companyText, ...categoryContent[language].professional.paragraphs, pricingNote[language]);
+        parts.push(copy.home.companyText, ...categoryContent[language].professional.paragraphs, copy.products.availability);
         section(language === "fr" ? "Gamme et approvisionnement" : "Range and supply", productLines(language));
         break;
       case "find-our-products":
@@ -98,7 +89,7 @@ export function pageMarkdown(language: Language, path: string): string | null {
     }
   }
   section(language === "fr" ? "Contacter SOEICAM" : "Contact SOEICAM", `${company.legalName}\n\n${company.address}\n\n[${company.phone}](tel:${company.telephone})\n\n[${company.email}](mailto:${company.email})\n\n[WhatsApp](https://wa.me/${company.whatsapp})`);
-  section(language === "fr" ? "Pages utiles" : "Useful pages", ["products", "pricing", "about", "contact", "terms", "privacy"].map((item) => `- [${getPageTitle(language, item as PageKey)}](${company.site}${localizedPath(language, `/${item}`)})`).join("\n"));
+  section(language === "fr" ? "Pages utiles" : "Useful pages", ["products", "professionals", "about", "contact", "terms", "privacy"].map((item) => `- [${getPageTitle(language, item as PageKey)}](${company.site}${localizedPath(language, `/${item}`)})`).join("\n"));
   return `# ${title}\n\nCanonical: ${canonical}\nLanguage: ${language}-CM\n\n${parts.join("\n\n")}\n`;
 }
 
@@ -109,8 +100,8 @@ export function llmsText() {
     "# SOEICAM",
     "> SOEICAM SARL is a Cameroonian food-processing company producing and commercialising Yola stirred and drinking yogurt. Public information is available in French and English.",
     "## Company\n\nAddress: Rue Sion 1, Odza, Yaoundé, Cameroon.\nTelephone: +237 688 64 22 93.\nEmail: info@soeicam.com.",
-    "## Scope and accuracy\n\nThe catalogue has 22 references. Product units remain g/kg as supplied by the owner; some photographed labels show ml. Do not infer nutrition, certifications, live stock, delivery coverage or guaranteed availability. Prices are indicative reseller supply and recommended selling prices in XAF, not binding checkout offers. No online orders or payments are accepted. Robots content-use preferences are declared at /robots.txt.",
-    "## Discovery\n\n- [Sitemap](https://soeicam.com/sitemap.xml)\n- [MCP server card](https://soeicam.com/.well-known/mcp/server-card.json)\n- [Current MCP server card](https://soeicam.com/mcp/server-card)\n- MCP endpoint: https://soeicam.com/mcp (read-only public catalogue, prices and company information).\n- WebMCP: the same read-only tools are registered when the browser supports document.modelContext or navigator.modelContext. No email, customer database, purchase or administration tools are exposed.",
+    "## Scope and accuracy\n\nThe catalogue has 22 references. Product units remain g/kg as supplied by the owner; some photographed labels show ml. Do not infer nutrition, certifications, live stock, delivery coverage or guaranteed availability. Contact SOEICAM directly for commercial terms. No online orders or payments are accepted. Robots content-use preferences are declared at /robots.txt.",
+    "## Discovery\n\n- [Sitemap](https://soeicam.com/sitemap.xml)\n- [MCP server card](https://soeicam.com/.well-known/mcp/server-card.json)\n- [Current MCP server card](https://soeicam.com/mcp/server-card)\n- MCP endpoint: https://soeicam.com/mcp (read-only public catalogue and company information).\n- WebMCP: the same read-only tools are registered when the browser supports document.modelContext or navigator.modelContext. No email, customer database, purchase or administration tools are exposed.",
   ];
   for (const language of ["fr", "en"] as const) {
     sections.push(`## ${language === "fr" ? "French" : "English"} pages\n\n` + publicPaths().map((path) => {

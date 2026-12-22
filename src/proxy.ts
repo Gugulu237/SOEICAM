@@ -16,10 +16,6 @@ export function proxy(request: NextRequest) {
     headers.set("x-soeicam-markdown-negotiated", "1");
     response = NextResponse.rewrite(destination, { request: { headers } });
     response.headers.set("Cache-Control", "private, no-store");
-  } else if (request.nextUrl.pathname === "/") {
-    const destination = request.nextUrl.clone();
-    destination.pathname = "/fr";
-    response = NextResponse.redirect(destination, 308);
   } else response = NextResponse.next();
   response.headers.set("Link", resourceLinks(page.language, page.path));
   response.headers.set("Vary", "Accept");

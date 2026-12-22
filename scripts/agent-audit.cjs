@@ -35,8 +35,15 @@ async function main() {
     const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
     const urls = [...xml.querySelectorAll("url > loc")].map((node) => node.textContent);
     assert.equal(urls.length, publicPaths().length * 2);
-    for (const lang of ["fr", "en"]) for (const path of ["terms", "pricing", "about", "contact"]) assert(urls.includes(`https://soeicam.com/${lang}/${path}`));
+    assert(!urls.some((url) => url.endsWith("/pricing")));
+    for (const lang of ["fr", "en"]) for (const path of ["terms", "professionals", "about", "contact"]) assert(urls.includes(`https://soeicam.com/${lang}/${path}`));
   });
+  for (const route of ["/pricing", "/fr/pricing", "/en/pricing", "/markdown/fr/pricing", "/markdown/en/pricing"]) {
+    await check(`Removed ${route}`, async () => {
+      const response = await fetch(base + route, { redirect: "manual" });
+      assert.equal(response.status, 404);
+    });
+  }
   for (const lang of ["fr", "en"]) await check(`${lang} homepage`, async () => {
     const response = await fetch(`${base}/${lang}`, { headers: { Accept: "text/html" } });
     assert.equal(response.status, 200);
@@ -48,11 +55,13 @@ async function main() {
     assert.equal(document.querySelector('link[rel="canonical"]').getAttribute("href"), `https://soeicam.com/${lang}`);
     const structured = [...document.querySelectorAll('script[type="application/ld+json"]')].map((node) => JSON.parse(node.textContent));
     for (const type of ["Organization", "WebSite", "WebPage"]) assert(structured.some((node) => node["@type"] === type), `missing ${type}`);
+    assert(!document.querySelector('a[href$="/pricing"]'));
+    assert(!JSON.stringify(structured).includes("/pricing"));
     const organization = structured.find((node) => node["@type"] === "Organization");
     for (const property of ["name", "url", "logo", "email", "telephone", "address"]) assert(organization[property]);
     if (company.sameAs.length) assert.deepEqual(organization.sameAs, company.sameAs);
     else assert.equal(organization.sameAs, undefined);
-    for (const path of ["about", "contact", "terms", "privacy", "pricing"]) assert(document.querySelector(`a[href="/${lang}/${path}"]`), `homepage link: ${path}`);
+    for (const path of ["about", "contact", "terms", "privacy", "professionals"]) assert(document.querySelector(`a[href="/${lang}/${path}"]`), `homepage link: ${path}`);
   });
   for (const language of ["fr", "en"]) for (const path of publicPaths()) await check(`Markdown ${language}${path}`, async () => {
     const htmlPath = `/${language}${path === "/" ? "" : path}`;
@@ -85,7 +94,8 @@ async function main() {
     const llms = await fetch(`${base}/llms.txt`);
     assert.equal(llms.status, 200);
     const guide = await llms.text();
-    assert(guide.includes("/fr/pricing") && guide.includes("/en/terms") && guide.includes("/mcp"));
+    assert(guide.includes("/fr/professionals") && guide.includes("/en/terms") && guide.includes("/mcp"));
+    assert(!guide.includes("/pricing"));
     const legacy = await fetch(`${base}/.well-known/mcp/server-card.json`);
     assert.equal(legacy.status, 200);
     assert.match(legacy.headers.get("content-type"), /application\/json/);
@@ -104,7 +114,7 @@ async function main() {
     const called = await rpc("tools/call", { name: "search_yola_products", arguments: { category: "stirred", size: "250g" } });
     const result = called.result.structuredContent || JSON.parse(called.result.content[0].text);
     assert.equal(result.total, 3);
-    assert.equal(result.products[0].pricing.supplyPrice, 425);
+    assert.doesNotMatch(JSON.stringify(result), /pricing|supplyPrice|recommendedSellingPrice|XAF/);
     const hostile = await fetch(`${base}/mcp`, { method: "POST", headers: { Origin: "https://attacker.example", "Content-Type": "application/json" }, body: "{}" });
     assert.equal(hostile.status, 403);
   });

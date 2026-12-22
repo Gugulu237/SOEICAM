@@ -8,6 +8,24 @@ import { isLanguage, languages } from "@/lib/locales";
 import { organization, websiteSchema } from "@/lib/seo";
 import { company } from "@/lib/company";
 import "../globals.css";
+import "../brand.css";
+import "../campaign.css";
+import "../catalogue.css";
+import "../editorial.css";
+import "../motion.css";
+
+const display = localFont({
+  src: "../../../public/fonts/Outfit.woff2",
+  variable: "--font-display",
+  weight: "100 900",
+  display: "swap",
+});
+const body = localFont({
+  src: "../../../public/fonts/PlusJakartaSans.woff2",
+  variable: "--font-body",
+  weight: "200 800",
+  display: "swap",
+});
 
 const yolaDisplay = localFont({
   src: "../../../public/fonts/Lobster-Regular.ttf",
@@ -37,7 +55,11 @@ export default async function LocaleLayout({
   const { lang } = await params;
   if (!isLanguage(lang)) notFound();
   return (
-    <html lang={`${lang}-CM`} className={yolaDisplay.variable}>
+    <html
+      lang={`${lang}-CM`}
+      data-scroll-behavior="smooth"
+      className={`${body.variable} ${display.variable} ${yolaDisplay.variable}`}
+    >
       <body>
         <a className="skip-link" href="#main-content">
           {lang === "fr" ? "Aller au contenu" : "Skip to content"}

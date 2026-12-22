@@ -7,7 +7,7 @@
 - Company/brand relationship: SOEICAM SARL produces and commercialises YOLA.
 - Public contact: +237 688 64 22 93, info@soeicam.com, Rue Sion 1, Odza, Yaoundé.
 - All WhatsApp links use 237688642293; the alternate telephone remains available on Contact.
-- Indicative reseller delivery and recommended resale prices were supplied by the owner, including 425/500 FCFA for the three new 250 g stirred cups. They are now published on the bilingual pricing pages, not as live stock or binding checkout offers.
+- Commercial buyers can contact SOEICAM to confirm terms. The site and its two public catalogue tools do not publish a price table.
 
 ## Needed to activate or validate
 
@@ -16,7 +16,7 @@
 - Confirm production domain preference and www-to-apex redirection, then submit https://soeicam.com/sitemap.xml to Search Console.
 - Inspect representative FR/EN catalogue, product, category and professional URLs in Search Console, including rendering, canonical selection and hreflang.
 - Run the external schema validators. Product markup intentionally omits unsupported commerce properties and may not qualify for a Google product rich result.
-- Supply owner-approved official social-media or business-directory URLs before populating Organization.sameAs. No unverified profile is asserted.
+- The YOLA brand profile is linked on TikTok. Confirm SOEICAM’s corporate profile URLs before populating Organization.sameAs.
 - Review the new bilingual website-use terms before production publication; these are not a complete sales contract or a legal-compliance guarantee.
 - Review the privacy notice and define operational mailbox retention/access practices. No statutory-compliance guarantee is made by this implementation.
 
@@ -27,7 +27,7 @@
 - Confirm the 10 kg specification and whether another unsweetened professional reference exists. Current imagery is Nature Sucré.
 - Validate any culinary or transformation use, including sauces, marinades and shawarma. No fermentation-starter/kossam suitability is assumed.
 - Approved shelf life, storage temperatures, after-opening guidance and serving sizes. Current copy defers to the product label.
-- Reconfirm indicative prices when they change, and verify stock, minimum orders, delivery arrangements and distribution coverage before binding public offers are added.
+- Confirm commercial terms, stock, minimum orders, delivery arrangements and coverage directly with each buyer.
 - Corporate history, dates, facilities, certifications, sourcing, capacity, testimonials and authorised operations photography before expansion of company claims.
 - Legitimate Google Business Profile details and access before claiming alignment or adding business-profile links.
 

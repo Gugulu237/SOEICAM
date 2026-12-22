@@ -1,0 +1,275 @@
+/* SOEICAM and the YOLA guides */
+.yola-story {
+  --story-line: color-mix(in srgb, var(--ink) 16%, transparent);
+  background: white;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.yola-story :is(h1, h2, h3) {
+  color: inherit;
+  font: 800 clamp(1.85rem, 3vw, 2.7rem)/1.06 var(--font-display), sans-serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  margin: 0;
+}
+.yola-story h1 {
+  font-size: clamp(2.6rem, 4.9vw, 4.85rem);
+  line-height: 1;
+}
+.yola-story p {
+  color: var(--ink);
+  line-height: 1.62;
+  text-wrap: pretty;
+  margin: 1em 0 0;
+}
+.yola-story :is(a, button, summary):focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 4px;
+}
+.yola-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--green);
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: .1em;
+  font-size: .86rem;
+  margin-bottom: 1rem;
+}
+.yola-actions {
+  display: flex;
+  gap: 1rem 1.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 1.7rem;
+}
+.yola-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  color: inherit;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .26em;
+  text-decoration-thickness: .095em;
+  text-decoration-color: var(--green);
+}
+.yola-link:hover, a.yola-kicker:hover { color: var(--green); }
+.yola-cover { background: var(--ice); }
+.yola-spread, .yola-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  padding-block: clamp(2.25rem, 4vw, 4rem);
+}
+.yola-intro p { font-size: clamp(1rem, 1.4vw, 1.22rem); max-width: 45ch; }
+.yola-preview {
+  display: grid;
+  justify-items: center;
+  gap: .86rem;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+  width: min(100%, 34rem);
+  justify-self: center;
+}
+.yola-preview .yola-stage {
+  width: 100%;
+  aspect-ratio: 1.5;
+  background: transparent;
+}
+.yola-preview .yola-stage-arc { transform: scale(1.08) translateY(1%) rotate(-8deg); }
+.yola-preview .yola-stage-control img { padding: 3%; }
+.yola-preview .yola-stage-control:focus-visible { outline-offset: -5px; }
+.yola-preview-flavours {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  gap: .6rem;
+}
+.yola-switch {
+  display: flex;
+  max-width: 100%;
+  justify-content: center;
+  border-radius: 999px;
+  background: white;
+  padding: 4px;
+  border: 1px solid var(--story-line);
+}
+.yola-switch button {
+  background: white;
+  color: var(--ink);
+  font-size: .94rem;
+  min-height: 44px;
+  padding: .55rem clamp(.8rem, 1.6vw, 1.45rem);
+  border: 0;
+  border-radius: 999px;
+  font-weight: 750;
+}
+.yola-switch button:hover { color: var(--green); background: var(--ice); }
+.yola-switch [aria-pressed="true"],
+.yola-switch [aria-pressed="true"]:hover {
+  background: var(--ice);
+  color: var(--green);
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.yola-pack-caption { font-size: .94rem; }
+.yola-columns {
+  align-items: start;
+  padding-block: clamp(3.1rem, 6vw, 5.6rem);
+}
+.yola-columns h2 { margin-bottom: 1rem; }
+.yola-line { border-bottom: 1px solid var(--story-line); }
+.yola-line:first-child { border-top: 1px solid var(--story-line); }
+.yola-line summary {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  cursor: pointer;
+  padding-block: 1.1rem;
+  list-style: none;
+  font: 700 clamp(1.12rem, 1.6vw, 1.33rem)/1.3 var(--font-display), sans-serif;
+  letter-spacing: -.015em;
+}
+.yola-line summary::-webkit-details-marker { display: none; }
+.yola-line summary:hover, .yola-line[open] summary { color: var(--green); }
+.yola-line summary svg { flex-shrink: 0; }
+.yola-line summary svg:last-child {
+  margin-left: auto;
+  color: var(--green);
+}
+.yola-line[open] summary svg:last-child { transform: rotate(45deg); }
+.yola-line summary h2 {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: .85rem;
+  font: inherit;
+  margin: 0;
+  letter-spacing: inherit;
+}
+.yola-line p { margin: 0 0 1.2rem; }
+.yola-line > .yola-link { margin-bottom: 1.25rem; }
+.yola-line + .yola-link { margin-top: 1.6rem; }
+.yola-line li + li { margin-top: .8rem; }
+.yola-feature, .yola-guide {
+  background: var(--ice);
+  border-radius: 2rem;
+  padding: clamp(1.6rem, 3vw, 3rem);
+}
+.yola-guide { padding: clamp(1.5rem, 2.4vw, 2rem); }
+.yola-guide + .yola-guide { margin-top: 1rem; }
+.yola-guide h3 { font-size: clamp(1.34rem, 2vw, 1.65rem); }
+.yola-guide h3 a:hover { color: var(--green); }
+.yola-guide p { margin-block: .8rem 1.2rem; }
+.yola-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-block: 1.5rem;
+}
+.yola-categories a {
+  border-radius: 999px;
+  background: white;
+  padding: .8rem 1.2rem;
+  font-weight: 750;
+}
+.yola-categories a:hover { color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
+.yola-story .yola-source { font-size: .92rem; margin-top: 1.5rem; }
+.yola-ribbon { background: var(--ice); color: var(--ink); }
+.yola-ribbon .page-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+  padding-block: clamp(2.4rem, 4vw, 4rem);
+}
+.yola-ribbon .button { flex-shrink: 0; }
+.yola-ribbon p { margin: .6rem 0 0; }
+
+/* Retail and food-service routes */
+.yola-trade { padding-block: clamp(2rem, 4vw, 4rem) 4rem; }
+.yola-trade header { text-align: center; max-width: 54rem; margin: 0 auto 2.5rem; }
+.yola-trade h1 { font-size: clamp(2.25rem, 4.4vw, 4rem); }
+.yola-trade-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2.3vw, 2rem);
+}
+.yola-trade-paths > section {
+  border-radius: 2rem;
+  background: var(--ice);
+  align-self: start;
+}
+.yola-assortment {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: clamp(13rem, 19vw, 18rem);
+  padding-block: 1rem;
+  border-radius: 2rem;
+}
+.yola-assortment img {
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+  transform: rotate(-9deg);
+  filter: drop-shadow(0 12px 8px color-mix(in srgb, var(--ink) 15%, transparent));
+}
+.yola-assortment img:only-child { transform: rotate(7deg); }
+.yola-assortment img + img {
+  height: 78%;
+  margin-left: -4.6rem;
+  transform: rotate(8deg);
+}
+.yola-trade-paths > section > div { padding: clamp(1.15rem, 2.4vw, 2rem); }
+.yola-trade-paths h2 {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  font-size: clamp(1.4rem, 2vw, 1.92rem);
+}
+.yola-trade-paths h2 svg { flex: none; }
+.yola-trade-paths .yola-actions { flex-direction: column; align-items: flex-start; }
+.yola-trade-paths .yola-line {
+  margin-top: 1.4rem;
+  border-top: 1px solid var(--story-line);
+  border-bottom: none;
+}
+.yola-trade-paths .yola-line summary { padding-bottom: 0; font-size: 1.07rem; }
+.yola-trade-paths .yola-line[open] summary { padding-bottom: 1rem; }
+.yola-trade-help { margin: 2rem auto 0; max-width: 50rem; }
+
+@media (max-width: 760px) {
+  .yola-spread, .yola-columns, .yola-trade-paths { grid-template-columns: minmax(0, 1fr); }
+  .yola-spread, .yola-columns { gap: 2rem; padding-block: 2.25rem; }
+  .yola-spread { text-align: center; gap: 1.45rem; }
+  .yola-spread p { margin-inline: auto; }
+  .yola-spread .yola-actions { justify-content: center; }
+  .yola-preview { max-width: 28rem; }
+  .yola-preview .yola-stage { aspect-ratio: 1.38; }
+  .yola-story h1 { font-size: clamp(2rem, 8vw, 3.15rem); }
+  .yola-actions { margin-top: 1.2rem; gap: .9rem; }
+  .yola-ribbon .page-container { flex-direction: column; align-items: start; gap: 1.3rem; }
+  .yola-trade-paths > section { border-radius: 1.6rem; }
+  .yola-trade header { margin-bottom: 1.6rem; }
+  .yola-assortment img + img { margin-left: -3.2rem; }
+  .yola-trade-paths h2 { gap: .6rem; }
+}
+@media (max-width: 390px) {
+  .yola-preview-flavours { gap: .45rem; }
+  .yola-switch button { font-size: .875rem; padding-inline: .55rem; }
+  .yola-actions .button { padding-inline: 1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yola-assortment img, .yola-line summary svg:last-child {
+    transition: transform .32s cubic-bezier(.2,.7,.25,1.3);
+  }
+  .yola-assortment:is(:hover, :focus-visible) img { transform: translateY(-.35rem) rotate(0); }
+  .yola-line[open] > p { animation: yola-unfold .24s ease-out; }
+  @keyframes yola-unfold {
+    from { opacity: 0; transform: translateY(-.3rem); }
+  }
+}

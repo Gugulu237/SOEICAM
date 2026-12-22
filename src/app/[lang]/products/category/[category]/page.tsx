@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import ProductCard from "@/components/ProductCard";
+import ProductCard, { PackLineup } from "@/components/ProductCard";
+import YolaLogo from "@/components/YolaLogo";
 import JsonLd from "@/components/JsonLd";
 import {
   categoryKeys,
@@ -40,7 +41,15 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const { lang, key, c } = await content(params);
   const fr = lang === "fr";
+  const [beforeLogo, afterLogo] = c.title.split("YOLA");
   const selected = products.filter((p) => inCategory(p, key));
+  const featuredSize = {
+    stirred: "500g",
+    drinkable: "330g",
+    family: "2.5kg",
+    professional: "10kg",
+  }[key];
+  const featured = selected.filter((p) => p.size === featuredSize).slice(0, 3);
   const groups = sizeOrder
     .map((size) => ({ size, items: selected.filter((p) => p.size === size) }))
     .filter((g) => g.items.length);
@@ -68,37 +77,64 @@ export default async function Page({ params }: Props) {
             }}
           />
         ))}
-      <section className="page-hero catalog-hero">
-        <div className="page-container category-hero">
-          <div>
-            <nav
-              className="breadcrumb"
-              aria-label={fr ? "Fil d'Ariane" : "Breadcrumb"}
+      <section className="yola-range-banner" data-range={key}>
+        <div className="page-container yola-range-inner">
+          <div className="yola-range-copy">
+            <Link
+              className="range-label"
+              href={localizedPath(lang, "/products")}
             >
-              <Link href={localizedPath(lang, "/products")}>
-                {fr ? "Tous les produits" : "All products"}
-              </Link>
-            </nav>
-            <h1>{c.title}</h1>
+              {fr ? "Tous les produits" : "All products"}
+            </Link>
+            <h1>
+              {beforeLogo}
+              <YolaLogo />
+              {afterLogo}
+            </h1>
             <p>{c.short}</p>
           </div>
-          <div className="category-hero-image">
-            <Image
-              src={selected[0].image}
-              alt={c.title}
-              fill
-              priority
-              sizes="(max-width: 700px) 180px, 280px"
-            />
-          </div>
+          <PackLineup items={featured} />
         </div>
       </section>
-      <section className="category-intro page-container">
-        {c.paragraphs.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
+      <section className="page-container yola-category">
         <nav
-          className="category-links"
+          className="yola-category-jump"
+          aria-label={fr ? "Choisir un format" : "Choose a size"}
+        >
+          {groups.length > 1 &&
+            groups.map((g) => (
+              <a key={g.size} href={`#size-${g.size}`}>
+                {fr ? sizeLabels[g.size] : sizeLabels[g.size].replace(",", ".")}
+              </a>
+            ))}
+        </nav>
+        {groups.map((g) => (
+          <section
+            className="yola-product-group"
+            key={g.size}
+            id={`size-${g.size}`}
+          >
+            <h2>
+              {fr ? sizeLabels[g.size] : sizeLabels[g.size].replace(",", ".")}
+            </h2>
+            <div className="yola-pack-grid">
+              {g.items.map((p) => (
+                <ProductCard key={p.slug} product={p} />
+              ))}
+            </div>
+          </section>
+        ))}
+        <details className="yola-fold">
+          <summary>
+            {fr ? "En savoir plus sur cette gamme" : "More about this range"}
+            <ChevronDown size={20} aria-hidden />
+          </summary>
+          {c.paragraphs.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </details>
+        <nav
+          className="yola-range-links"
           aria-label={fr ? "Autres gammes" : "Other ranges"}
         >
           {categoryKeys
@@ -109,20 +145,6 @@ export default async function Page({ params }: Props) {
               </Link>
             ))}
         </nav>
-      </section>
-      <section className="page-container category-products">
-        {groups.map((g) => (
-          <div className="product-group" key={g.size}>
-            <div className="group-heading">
-              <h2>{sizeLabels[g.size]}</h2>
-            </div>
-            <div className="product-grid">
-              {g.items.map((p) => (
-                <ProductCard key={p.slug} product={p} />
-              ))}
-            </div>
-          </div>
-        ))}
       </section>
       <section className="contact-band">
         <div className="page-container contact-band-inner">

@@ -65,8 +65,16 @@ async function main() {
             `${site}/${other}${route === "/" ? "" : route}`,
           );
         }
-        for (const image of document.querySelectorAll("main img"))
+        for (const image of document.querySelectorAll("img")) {
           assert(image.hasAttribute("alt"), "image alt attribute");
+          const src = new URL(image.getAttribute("src"), site);
+          const file = src.pathname === "/_next/image"
+            ? src.searchParams.get("url")
+            : src.pathname;
+          if (file?.startsWith("/brand/")) {
+            assert(fs.existsSync(path.join(__dirname, "../public", decodeURIComponent(file))), `Missing image: ${file}`);
+          }
+        }
         for (const script of document.querySelectorAll(
           'script[type="application/ld+json"]',
         )) {
@@ -86,6 +94,11 @@ async function main() {
             !href.startsWith("/_next")
           )
             internal.add(href.split(/[?#]/)[0]);
+        }
+        if (route === "/products" || route.startsWith("/products/category/")) {
+          const packs = document.querySelectorAll("main .yola-lineup-pack img");
+          assert.equal(packs.length, route.endsWith("/professional") ? 1 : 3,
+            "the range banner links to the featured product photos");
         }
         if (route === "/products") {
           const cardLinks = [
