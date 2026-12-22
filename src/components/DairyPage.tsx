@@ -57,7 +57,7 @@ export default function DairyPage() {
           {dairy.steps.map((step, index) => {
             const Icon = steps[index] ?? Milk;
             return (
-              <details className="yola-line" key={step.title} name="dairy-steps" open={index === 0}>
+              <details className="yola-line" key={step.title} name="dairy-steps">
                 <summary><Icon aria-hidden />{step.title}<Plus aria-hidden /></summary>
                 <p>{step.body}</p>
               </details>

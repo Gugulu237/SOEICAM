@@ -89,8 +89,8 @@ export default async function Page({ params }: Props) {
         </header>
         <div className="page-container yola-columns">
           <div>
-            {c.sections.map((section, index) => (
-              <details key={section.title} className="yola-line" open={index === 0}>
+            {c.sections.map((section) => (
+              <details key={section.title} className="yola-line">
                 <summary>
                   <h2><span>{guideHeading(section.title)}</span><Plus aria-hidden /></h2>
                 </summary>

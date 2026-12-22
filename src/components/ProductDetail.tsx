@@ -85,9 +85,7 @@ export default function ProductDetail({ product }: { product: Product }) {
           <h1>
             <ProductHeading name={c.displayName} />
           </h1>
-          <p>{c.taste}</p>
-
-          <div className="yola-variant-options">
+          <div className="yola-variant-options" id="flavours">
             <h2>{copy.products.flavor}</h2>
             <div
               className="yola-swatches"
@@ -111,7 +109,7 @@ export default function ProductDetail({ product }: { product: Product }) {
             </div>
           </div>
 
-          <div className="yola-variant-options">
+          <div className="yola-variant-options" id="sizes">
             <h2>{copy.products.format}</h2>
             <div className="yola-sizes">
               {sameFlavor.map((item) => (
@@ -162,16 +160,47 @@ export default function ProductDetail({ product }: { product: Product }) {
                 {fr ? "Le plaisir de ce format" : "Discover this format"}
                 <ChevronDown size={20} aria-hidden />
               </summary>
+              <dl className="yola-pack-specs">
+                <div>
+                  <dt>{copy.products.type}</dt>
+                  <dd>{categories[language][product.category]}</dd>
+                </div>
+                <div>
+                  <dt>{copy.products.flavor}</dt>
+                  <dd>{flavors[language][product.flavor]}</dd>
+                </div>
+                <div>
+                  <dt>{copy.products.format}</dt>
+                  <dd>{sizeName(product)}</dd>
+                </div>
+              </dl>
               {c.paragraphs.map((p) => (
                 <p key={p}>{p}</p>
               ))}
               <p>{copy.products.availability}</p>
+              {(sameFormat.length > 1 || sameFlavor.length > 1) && (
+                <div className="yola-range-links">
+                  {sameFormat.length > 1 && (
+                    <a href="#flavours">
+                      {fr ? "Les autres parfums de ce format" : "Other flavours in this format"}
+                    </a>
+                  )}
+                  {sameFlavor.length > 1 && (
+                    <a href="#sizes">
+                      {fr ? "Ce parfum, dans d'autres formats" : "This flavour in other sizes"}
+                    </a>
+                  )}
+                </div>
+              )}
             </details>
             <details className="yola-fold">
               <summary>
                 {fr ? "Dégustation et conservation" : "Serving and storage"}
                 <ChevronDown size={20} aria-hidden />
               </summary>
+              <h2>{fr ? "Goût et texture" : "Taste and texture"}</h2>
+              <p>{c.taste}</p>
+              <h2>{fr ? "À savourer" : "Enjoy it"}</h2>
               <ul>
                 {c.occasions.map((p) => (
                   <li key={p}>{p}</li>

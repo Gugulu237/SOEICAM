@@ -305,7 +305,7 @@ export function BreakPhoto() {
 }
 
 export default function Campaign() {
-  const { language } = useLanguage();
+  const { language, copy } = useLanguage();
   const fr = language === "fr";
   const [index, setIndex] = useState(0);
 
@@ -317,6 +317,8 @@ export default function Campaign() {
     setIndex(lineup.indexOf(item)),
   );
   const name = flavors[language][product.flavor];
+  const type = categories[language][product.category].toLowerCase();
+  const size = sizeLabels[product.size];
   return (
     <section
       ref={followScroll}
@@ -345,18 +347,15 @@ export default function Campaign() {
       <CampaignArt scene={scene} turn={turn} />
       <div className="y-hero-in">
         <div className="y-copy">
+          <h1 id="home-title">{copy.home.hero}</h1>
           <div aria-live="polite" aria-atomic="true">
-            <div className="y-type">
-              {categories[language][product.category]}
-              <i /> {sizeLabels[product.size]}
-            </div>
-            <h1 id="home-title">
+            <div className="y-flavour-title">
               <YolaLogo hero />{" "}
               <span className="y-taste" key={name}>
                 {name}
                 <Brush />
               </span>
-            </h1>
+            </div>
             <p className="y-line">{scene[language]}</p>
           </div>
           <div className="y-actions">
@@ -364,7 +363,7 @@ export default function Campaign() {
               className="button button-primary"
               href={"/products/" + product.slug}
             >
-              {fr ? "Découvrir ce yaourt" : "Explore this yogurt"}
+              {fr ? `Découvrir le ${type} ${size}` : `Explore ${size} ${type}`}
             </Link>
           </div>
           <div

@@ -313,7 +313,7 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
 .yola-stage-control .yola-zoom-icon { top: auto; bottom: 1rem; right: 1rem; }
 .yola-detail-copy { padding-top: .6rem; min-width: 0; }
 .yola-detail-copy h1 { margin: .65rem 0 .85rem; font-size: clamp(2.1rem, 4.4vw, 3.85rem); }
-.yola-detail-copy > p, .yola-peek-copy p { margin: 0; color: var(--muted); line-height: 1.6; max-width: 40ch; }
+.yola-peek-copy p { margin: 0; color: var(--muted); line-height: 1.6; max-width: 40ch; }
 .yola-variant-options { margin-top: 1.6rem; }
 .yola-variant-options h2 { font-size: 1.08rem; margin-bottom: .75rem; letter-spacing: -.01em; }
 .yola-sizes a { font-size: .9rem; min-height: 44px; }
@@ -349,6 +349,15 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
 .yola-fold[open] summary svg { transform: rotate(180deg); }
 .yola-fold p, .yola-fold ul { line-height: 1.7; max-width: 70ch; color: var(--muted); }
 .yola-fold ul { margin-top: 0; padding-left: 1.4rem; }
+.yola-fold h2 { margin: 0 0 .5rem; font-size: 1.08rem; letter-spacing: -.01em; }
+.yola-pack-specs { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; margin: 0 0 1rem; }
+.yola-pack-specs dt { color: var(--muted); font-size: .85rem; }
+.yola-pack-specs dd { margin: .2rem 0 0; font-weight: 700; }
+.yola-fold .yola-range-links { margin: 0 0 1.25rem; }
+.yola-format-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); max-width: 48rem; margin-bottom: 1rem; }
+.yola-format-index h2 { margin: 0; }
+.yola-format-index a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .23rem; text-decoration-color: var(--green); }
+.yola-format-index a:hover { color: var(--green); }
 .yola-related { margin-top: clamp(3.3rem, 6vw, 5rem); }
 .yola-related-heading { justify-content: space-between; margin-bottom: 1.6rem; }
 

@@ -456,6 +456,25 @@ export default function ProductCatalog() {
             <ChevronDown size={20} aria-hidden />
           </summary>
           <p>{copy.products.intro}</p>
+          <nav
+            className="yola-format-index"
+            aria-label={fr ? "Tous les formats YOLA" : "All YOLA pack sizes"}
+          >
+            {grouped.map(({ category, items }) => (
+              <div key={category}>
+                {sizeOrder
+                  .filter((size) => items.some((item) => item.size === size))
+                  .map((size) => (
+                    <h2 key={size}>
+                      <Link href={`${categoryPath(category)}#size-${size}`}>
+                        {categories[language][category]}{" "}
+                        {fr ? sizeLabels[size] : sizeLabels[size].replace(",", ".")}
+                      </Link>
+                    </h2>
+                  ))}
+              </div>
+            ))}
+          </nav>
         </details>
         <nav
           className="yola-range-links"

@@ -46,11 +46,13 @@ export default function HomeDiscovery() {
       <h2>{fr ? "Vos questions sur YOLA" : "Your questions about YOLA"}</h2>
       <div>
         <details>
-          <summary>{copy.home.hero}</summary>
+          <summary>{copy.home.exploreTitle}</summary>
           <p>{copy.home.intro}</p>
-          <h3>{copy.home.exploreTitle}</h3>
           <p>{copy.home.exploreIntro}</p>
-          <Link href="/products">{copy.common.explore}</Link>
+          <div className="y-featured">
+            <Link href="/products">{copy.common.explore}</Link>
+            <Link href="/find-our-products">{copy.nav.findProducts}</Link>
+          </div>
         </details>
         <details>
           <summary>

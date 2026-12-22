@@ -3,15 +3,17 @@ const { parseHTML, DOMParser } = require("linkedom");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { products } = require("../src/lib/products.ts");
+const { products, categories, sizeLabels } = require("../src/lib/products.ts");
+const { translations } = require("../src/lib/i18n.ts");
 const { getProductContent } = require("../src/lib/product-content.ts");
 const {
   pageContent,
   pagePath,
   categoryKeys,
   categoryPath,
+  categoryContent,
 } = require("../src/lib/pages.ts");
-const { guideSlugs } = require("../src/lib/guides.ts");
+const { guides, guideSlugs } = require("../src/lib/guides.ts");
 const base = process.env.QA_BASE_URL || "http://localhost:3010";
 const site = "https://soeicam.com";
 const paths = [
@@ -24,6 +26,60 @@ const rows = [];
 const internal = new Set();
 const failures = [];
 const timings = [];
+
+// Only count copy that a visitor can reveal in the server response. Text in
+// hydration scripts, structured data or a click-loaded dialog doesn't qualify.
+function checkDisclosures(document, lang, route, product) {
+  const main = document.querySelector("main").cloneNode(true);
+  for (const node of main.querySelectorAll(
+    'script, style, noscript, template, dialog, [hidden], [inert], [aria-hidden="true"], .sr-only',
+  )) node.remove();
+  const panels = [...main.querySelectorAll("details")];
+  for (const panel of panels) {
+    assert(!panel.hasAttribute("open"), "long copy starts collapsed");
+    const label = panel.firstElementChild;
+    assert(label?.matches("summary") && label.textContent.trim(), "labelled disclosure");
+  }
+  const text = panels.map((panel) =>
+    [...panel.children].slice(1).map((node) => node.textContent).join("\n"),
+  ).join("\n");
+  const expectCopy = (...parts) => {
+    for (const part of parts)
+      assert(text.includes(part), `Missing collapsed text: ${part.slice(0, 64)}`);
+  };
+  const { home, about, dairy, products: catalogue } = translations[lang];
+  if (route === "/") {
+    assert.equal(document.querySelector("main h1").textContent, pageContent[lang].home.h1);
+    expectCopy(home.intro, home.exploreIntro, home.companyText, home.dairyText);
+    assert(main.querySelector(`details a[href="/${lang}/find-our-products"]`));
+  }
+  if (route === "/about")
+    expectCopy(about.body, about.processText, about.brandText, about.distributionText, about.brandTextLong);
+  if (route === "/dairy")
+    expectCopy(dairy.contextText, ...dairy.steps.map((step) => step.body));
+  const guide = guideSlugs.find((slug) => route === `/guides/${slug}`);
+  if (guide) expectCopy(...guides[lang][guide].sections.map((section) => section.text));
+  if (route === "/products") {
+    expectCopy(catalogue.intro);
+    for (const { category, size } of products) {
+      const href = `/${lang}${categoryPath(category)}#size-${size}`;
+      const label = lang === "fr" ? sizeLabels[size] : sizeLabels[size].replace(",", ".");
+      assert.equal(main.querySelector(`details h2 a[href="${href}"]`)?.textContent,
+        `${categories[lang][category]} ${label}`, href);
+    }
+  }
+  const category = categoryKeys.find((key) => route === categoryPath(key));
+  if (category) {
+    expectCopy(...categoryContent[lang][category].paragraphs);
+    for (const p of products.filter((p) => p.category === category))
+      assert(main.querySelector(`[id="size-${p.size}"]`), "catalogue size link target");
+  }
+  if (product) {
+    const copy = getProductContent(product, lang);
+    expectCopy(...copy.paragraphs, copy.taste, ...copy.occasions, catalogue.availability);
+  }
+}
+
 async function main() {
   for (const lang of ["fr", "en"])
     for (const route of paths) {
@@ -37,6 +93,12 @@ async function main() {
         assert.equal(response.status, 200, urlPath);
         const html = await response.text();
         const { document } = parseHTML(html);
+        const directives = [
+          response.headers.get("x-robots-tag"),
+          ...[...document.querySelectorAll('meta[name="robots"], meta[name="googlebot"]')]
+            .map((tag) => tag.getAttribute("content")),
+        ];
+        assert.doesNotMatch(directives.join(" "), /\b(noindex|none)\b/i, "indexable page");
         assert.equal(document.documentElement.lang, `${lang}-CM`);
         assert.equal(
           document.querySelectorAll("main h1").length,
@@ -138,6 +200,7 @@ async function main() {
           );
         }
         const product = products.find((p) => route === `/products/${p.slug}`);
+        checkDisclosures(document, lang, route, product);
         if (product) {
           const copy = getProductContent(product, lang);
           assert.equal(
@@ -149,11 +212,6 @@ async function main() {
             0,
             "no short description below the product title",
           );
-          for (const paragraph of copy.paragraphs)
-            assert(
-              document.querySelector("main").textContent.includes(paragraph),
-              "full product copy in initial HTML",
-            );
         }
         rows.push({
           url: site + urlPath,
