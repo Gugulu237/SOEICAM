@@ -54,13 +54,17 @@ function placeholder(
 // the layout and ink texture are used, never their weight or product data.
 // Longitude runs left to right from 0° to 360°, with the rear at x=256.
 export function printSurface(product: Product, sheet?: HTMLImageElement) {
+  const bottle = product.category === "drinkable";
+  // Draw the fine rules of the cup at twice the resolution locally. The
+  // downloaded sheet, including the photographic ink, stays the same size.
+  const scale = sheet && !bottle ? 2 : 1;
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 128;
+  canvas.width = 512 * scale;
+  canvas.height = 128 * scale;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
+  ctx.scale(scale, scale);
   const colour = ink[product.flavor];
-  const bottle = product.category === "drinkable";
   const berry = product.flavor === "strawberry";
   const cocoa = product.flavor === "chocolate";
   const green = product.flavor === "unsweetened";
@@ -114,11 +118,30 @@ export function printSurface(product: Product, sheet?: HTMLImageElement) {
     ctx.fillStyle = "#fbfaf6";
     ctx.fillRect(0, 88, 512, 40);
     if (sheet) {
-      ctx.drawImage(sheet, 0, 0, 132, 84, 52, 0, 174, 128);
-      ctx.drawImage(sheet, 0, 0, 132, 84, 286, 0, 174, 128);
+      // Inset each crop so that interpolation cannot pick up a neighbouring panel.
+      ctx.drawImage(sheet, 1, 0, 130, 84, 52, 0, 174, 128);
+      ctx.drawImage(sheet, 1, 0, 130, 84, 286, 0, 174, 128);
       // Keep the originals' ingredient heading, table, barcode and producer
       // stacked on one panel. Other colours share the light-ink layout.
-      ctx.drawImage(sheet, green ? 210 : 132, 0, 78, 84, 173, 1, 166, 121);
+      ctx.drawImage(sheet, green ? 211 : 133, 0, 76, 84, 175, 1, 162, 121);
+      // Trace the shared heading and grid from the rear references. Leave
+      // the SKU-specific small print in the photographic layer.
+      ctx.fillStyle = colour;
+      ctx.fillRect(217, 1, 80, 17);
+      ctx.fillStyle = green ? "#101810" : "white";
+      ctx.textAlign = "center";
+      ctx.font = "italic bold 12px Arial, sans-serif";
+      ctx.fillText("Ingrédients", 256, 13.5, 77);
+      ctx.fillRect(222, 15, 68, 0.5);
+      ctx.fillStyle = "#171716aa";
+      for (const y of [32, 43.5, 49, 54.5, 60, 65.5])
+        ctx.fillRect(197, y, 116, 0.5);
+      ctx.fillRect(255, 43.5, 0.5, 22);
+      ctx.fillStyle = "#fbfaf6ed";
+      ctx.fillRect(231, 101, 50, 7);
+      ctx.fillStyle = "#161616";
+      ctx.font = "bold 7px Arial, sans-serif";
+      ctx.fillText("SOEICAM", 256, 107, 57);
     } else {
       placeholder(ctx, 256, 30, true);
       placeholder(ctx, 256, 76, false);
@@ -126,5 +149,7 @@ export function printSurface(product: Product, sheet?: HTMLImageElement) {
     ctx.fillStyle = cocoa ? "#562514" : "#0057a7";
     ctx.fillRect(0, 122, 512, 6);
   }
-  return new Uint32Array(ctx.getImageData(0, 0, 512, 128).data.buffer);
+  return new Uint32Array(
+    ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer,
+  );
 }

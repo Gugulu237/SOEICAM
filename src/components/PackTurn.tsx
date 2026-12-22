@@ -40,6 +40,12 @@ type Turn = {
 
 function project(turn: Turn, incoming: boolean, progress: number) {
   const slot = incoming ? "next" : "current";
+  // Use the native photo at both ends, even while navigation is pending.
+  if (progress === 0 || progress === 1) {
+    turn[slot]?.dispose();
+    turn[slot] = undefined;
+    return;
+  }
   if (turn[slot] === undefined) {
     const photo = turn.surface.querySelector<HTMLImageElement>(
       incoming ? ".pack-incoming img" : ".pack-face:not(.pack-incoming) img",
@@ -58,11 +64,10 @@ function project(turn: Turn, incoming: boolean, progress: number) {
 
 function draw(turn: Turn, progress: number) {
   turn.progress = progress;
-  // Show the whole back at 180 degrees. Change the flavour in a short
-  // interval just after it, as the next side panel turns into view.
-  const mix = Math.min(1, Math.max(0, (progress - 0.51) * 10));
-  if (mix < 1) project(turn, false, progress);
-  if (mix > 0) project(turn, true, progress);
+  // Hand off just past the rear view, where the front logos are hidden
+  // on the cups. Cross-fading the photos doubles lettering and lid edges.
+  const showNext = turn.ready && progress > 0.5;
+  project(turn, showNext, progress);
   const layers = (turn.layers ??= Array.from(
     turn.surface.querySelectorAll<HTMLElement>(
       ".pack-face, .y-art, .y-next-wash",
@@ -72,18 +77,12 @@ function draw(turn: Turn, progress: number) {
     // Update the composited layers directly. An inherited custom property on
     // the hero would invalidate the entire tree on each pointer movement.
     const isPack = layer.classList.contains("pack-face");
-    const weight = isPack ? mix : progress;
+    const weight = isPack ? Number(showNext) : progress;
     const incoming =
       layer.classList.contains("pack-incoming") ||
       layer.classList.contains("y-next-art") ||
       layer.classList.contains("y-next-wash");
-    const sameFormat =
-      isPack &&
-      turn.product.category === turn.target.category &&
-      turn.product.size === turn.target.size;
-    layer.style.opacity = String(
-      incoming ? weight : sameFormat ? Math.min(1, 2 - 2 * mix) : 1 - weight,
-    );
+    layer.style.opacity = String(incoming ? weight : 1 - weight);
   }
 }
 

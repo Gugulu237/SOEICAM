@@ -37,8 +37,58 @@ test("full turn travel stays practical on compact previews and wide desktops", (
   assert.equal(swipeSpan(1570), 300);
 });
 
-const { projectPack } = require("../src/components/packProjection.ts");
+const { projectPack, turnWidth } = require("../src/components/packProjection.ts");
 const { products } = require("../src/lib/products.ts");
+
+test("use the decoded AVIF grid for high-density phones and cap large views", () => {
+  const original = Object.getOwnPropertyDescriptor(global, "devicePixelRatio");
+  const nav = Object.getOwnPropertyDescriptor(global, "navigator");
+  const phone = {
+    currentSrc: "/yola-media/version/products/stirred-500g-nature-448.avif",
+    clientWidth: 212, clientHeight: 283, naturalWidth: 143,
+  };
+  try {
+    for (const cores of [4, 8]) {
+      Object.defineProperty(global, "navigator", {
+        value: { hardwareConcurrency: cores }, configurable: true,
+      });
+      for (const dpr of [2, 3]) {
+        global.devicePixelRatio = dpr;
+        assert.equal(turnWidth(phone), 448);
+        assert.equal(turnWidth({ ...phone, currentSrc: "/product-1080.avif",
+          clientWidth: 600, clientHeight: 800 }), cores === 4 ? 448 : 576);
+      }
+    }
+    global.devicePixelRatio = 1;
+    assert.equal(turnWidth({ ...phone, currentSrc: "/product-256.avif" }), 256);
+  } finally {
+    if (original) Object.defineProperty(global, "devicePixelRatio", original);
+    else delete global.devicePixelRatio;
+    if (nav) Object.defineProperty(global, "navigator", nav);
+    else delete global.navigator;
+  }
+});
+
+test("a fine printed stroke stays distinct on small left and right turns", () => {
+  const width = 448;
+  const front = new Uint32Array(width * 597).fill(0xff000000);
+  const mid = width / 2;
+  // A two-pixel white vertical stroke on the centreline of the label.
+  for (let y = 340; y < 440; y++) front.fill(0xffffffff, y * width + mid - 1, y * width + mid + 1);
+  const turn = projectPack("stirred-nature-500g", width, front, new Uint32Array(512 * 128));
+  const output = front.slice();
+  for (const sign of [-1, 1]) {
+    turn(sign * 3 / 360, output);
+    const row = output.subarray(390 * width + mid - 16, 390 * width + mid + 16);
+    // The projected centre is about 6.5 pixels from the axis. The two
+    // antialiased edges share a pixel of coverage on this fractional turn.
+    const peak = 15.5 + sign * 6.5;
+    assert.ok((row[peak] & 255) >= 235);
+    for (let i = 0; i < row.length; i++) {
+      if (Math.abs(i - peak) > 1) assert.equal(row[i] & 255, 0);
+    }
+  }
+});
 
 test("the front moves with the finger, the reverse faces us at half a turn and a full turn restores the photo", () => {
   const w = 225;
@@ -79,7 +129,7 @@ test("every product keeps its silhouette, including on the side and rear", async
       let gaps = 0;
       for (let i = 0; i < front.length; i++) {
         if (output[i] !== front[i]) changed++;
-        if ((output[i] >>> 24 > 200) !== (front[i] >>> 24 > 200)) gaps++;
+        if ((output[i] >>> 24) !== (front[i] >>> 24)) gaps++;
       }
       assert.ok(changed > 1000, product.slug);
       assert.equal(gaps, 0, product.slug);
