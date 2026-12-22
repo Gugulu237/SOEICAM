@@ -1,4 +1,5 @@
 import type { Product } from "@/lib/products";
+import { preparePrint, printSurface, readyPrint } from "./packPrint";
 
 // Orthographic profiles measured on the 225 × 300 product plates. Each
 // ring is [side elevation, radius, projected depth]. We can unwrap the
@@ -42,58 +43,15 @@ const profiles: Record<string, Profile> = {
 };
 
 const tau = Math.PI * 2;
-const backSize = 192;
 
-// There are no reverse photos. Continue the colour bands and use the
-// existing masthead artwork. No simulated nutrition copy or new requests.
-function reverseLabel(product: Product) {
-  const swatch = {
-    chocolate: "#71331e",
-    strawberry: "#db1329",
-    unsweetened: "#057034",
-    vanilla: "#636c7f",
-    nature: "#0885d4",
-  }[product.flavor];
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = backSize;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return;
-  const colour = ctx.createLinearGradient(0, 0, 0, backSize);
-  colour.addColorStop(0, swatch);
-  colour.addColorStop(1, "#f9fcff");
-  ctx.fillStyle = colour;
-  ctx.fillRect(0, 0, backSize, backSize);
-  ctx.fillStyle = "#fffefa";
-  ctx.beginPath();
-  ctx.moveTo(0, 104);
-  ctx.bezierCurveTo(55, 110, 124, 28, 192, 77);
-  ctx.lineTo(192, 192);
-  ctx.lineTo(0, 192);
-  ctx.fill();
-  ctx.fillStyle = product.category === "drinkable" ? colour : swatch;
-  ctx.beginPath();
-  ctx.moveTo(0, 167);
-  ctx.bezierCurveTo(60, 134, 135, 201, 192, 147);
-  ctx.lineTo(192, 192);
-  ctx.lineTo(0, 192);
-  ctx.fill();
-  const logo = document.querySelector<HTMLImageElement>(".brand-lockup img");
-  if (logo?.complete && logo.naturalWidth) {
-    const h = Math.round(36 * productAspect(product));
-    ctx.drawImage(logo, 51, 119 - h / 2, 90, h);
-  }
-  ctx.fillStyle = "#12294530";
-  ctx.fillRect(165, 0, 1, backSize);
-  ctx.fillStyle = "#ffffff60";
-  ctx.fillRect(166, 0, 2, backSize);
-  return new Uint32Array(
-    ctx.getImageData(0, 0, backSize, backSize).data.buffer,
+// Blend opaque packed RGB samples without allocating per-pixel objects.
+function blend(pixel: number, ink: number, a: number) {
+  const b = 256 - a;
+  return (
+    0xff000000 |
+    ((((pixel & 0xff00ff) * a + (ink & 0xff00ff) * b) >>> 8) & 0xff00ff) |
+    ((((pixel & 0xff00) * a + (ink & 0xff00) * b) >>> 8) & 0xff00)
   );
-}
-
-function productAspect(product: Product) {
-  const [top, radius, , bottom, base] = profiles[product.slug];
-  return (radius + base) / (bottom - top);
 }
 
 // Precompute the visible surface once, when a horizontal drag starts. Each
@@ -103,7 +61,7 @@ export function projectPack(
   slug: string,
   width: number,
   front: Uint32Array,
-  back: Uint32Array,
+  wrap: Uint32Array,
 ) {
   const [top, radius, depth, bottom, base, baseDepth, , , , center = 112.5] =
     profiles[slug];
@@ -111,10 +69,12 @@ export function projectPack(
   const mask = columns - 1;
   const scale = width / 225;
   const wall = Math.round((bottom - top) * scale);
-  const cap = slug.startsWith("drinkable-")
-    ? Math.round(0.22 * radius * scale)
-    : 0;
-  const texture = new Uint32Array((wall + 1 + cap) * columns);
+  const bottle = slug.startsWith("drinkable-");
+  const cap = bottle ? Math.round(0.22 * radius * scale) : 0;
+  const tab =
+    slug === "stirred-strawberry-500g" || slug === "stirred-unsweetened-500g";
+  const rim = tab ? Math.round(21 * scale) : 0;
+  const texture = new Uint32Array((wall + 1 + cap + rim) * columns);
   const angleAt = new Int16Array(columns + 1);
   const zAt = new Float32Array(columns + 1);
   const shade = new Uint8Array(columns + 1);
@@ -128,47 +88,83 @@ export function projectPack(
       shade[i] += 12 * (1 - Math.abs(u + 0.61) / 0.16);
   }
 
-  // Inverse-project the real photograph onto the front half of each ring.
-  for (let i = 0; i < columns; i++) {
-    const u = Math.sin((i * tau) / columns);
-    const z = Math.cos((i * tau) / columns);
-    const start = (top + z * depth) * scale;
-    const dy = ((bottom + z * baseDepth) * scale - start) / wall;
-    const left = (center + u * radius) * scale;
-    const dx = (u * (base - radius) * scale) / wall;
-    const bx = Math.round(((1 - u) * (backSize - 1)) / 2);
-    // Fade the last few degrees into the wrap to avoid pulling transparent
-    // edge pixels and reflections across the entire label at a quarter turn.
-    for (let row = 0, index = i; row <= wall; row++, index += columns) {
-      if (z > 0.18) {
-        const pixel =
-          front[((start + row * dy) | 0) * width + ((left + dx * row) | 0)];
-        if (pixel >>> 24 > 220) {
-          if (z >= 0.42) {
-            texture[index] = pixel;
-            continue;
-          }
-          const edge =
-            back[Math.round((row * (backSize - 1)) / wall) * backSize + bx];
-          const a = (((z - 0.18) * 256) / 0.24) | 0,
-            b = 256 - a;
-          texture[index] =
-            0xff000000 |
-            ((((pixel & 0xff00ff) * a + (edge & 0xff00ff) * b) >>> 8) &
-              0xff00ff) |
-            ((((pixel & 0xff00) * a + (edge & 0xff00) * b) >>> 8) & 0xff00);
+  // We sample the flat artwork by longitude, never by screen-space x.
+  // A bottle repeats the photographic brand face at 180° in the same
+  // reading direction. The printed panels stay at +90° and -90°.
+  function applyPrint(surface: Uint32Array) {
+    const edge = bottle ? 0.8 : 0.18;
+    const feather = bottle ? 0.1 : 0.24;
+    for (let i = 0; i < columns; i++) {
+      const angle = (i * tau) / columns;
+      const rear = bottle && i > columns / 4 && i < (3 * columns) / 4;
+      const u = Math.sin(angle) * (rear ? -1 : 1);
+      const z = Math.cos(angle) * (rear ? -1 : 1);
+      const start = (top + z * depth) * scale;
+      const dy = ((bottom + z * baseDepth) * scale - start) / wall;
+      const left = (center + u * radius) * scale;
+      const dx = (u * (base - radius) * scale) / wall;
+      const sx = Math.floor((i * 512) / columns);
+      const a = Math.round(
+        256 * Math.min(1, Math.max(0, (z - edge) / feather)),
+      );
+      for (let row = 0, index = i; row <= wall; row++, index += columns) {
+        const ink = surface[Math.round((row * 127) / wall) * 512 + sx];
+        if (!a) {
+          texture[index] = ink;
           continue;
         }
+        const pixel =
+          front[((start + row * dy) | 0) * width + ((left + dx * row) | 0)];
+        if (pixel >>> 24 < 220) texture[index] = ink;
+        else if (a === 256) texture[index] = pixel;
+        else texture[index] = blend(pixel, ink, a);
       }
-      texture[index] =
-        back[Math.round((row * (backSize - 1)) / wall) * backSize + bx];
     }
   }
+  applyPrint(wrap);
 
   const pixels = new Uint32Array(front.length);
   const uv = new Uint32Array(front.length);
   const light = new Uint8Array(front.length);
   let count = 0;
+  if (rim) {
+    // These moulded rims show a tab in both the front packshot and the
+    // rear reference. Follow the lip's ellipse as it rolls out of sight.
+    const bottomY = slug === "stirred-strawberry-500g" ? 139 : 141;
+    const r = 84;
+    for (let row = 0; row < rim; row++) {
+      const strip = (wall + 1 + row) * columns;
+      const at = (x: number, z: number) =>
+        (Math.floor((bottomY - 33 * (1 - z)) * scale) - 1 - row) * width + x;
+      const sample = (u: number) =>
+        front[at(Math.floor((center + r * u) * scale), Math.sqrt(1 - u * u))];
+      const left = sample(-0.51);
+      const right = sample(0.51);
+      for (let i = 0; i < columns; i++) {
+        const angle = ((i % (columns / 2)) * tau) / columns;
+        const u = Math.sin(angle);
+        // Continue the unprinted plastic smoothly between the two tabs.
+        texture[strip + i] =
+          u <= 0.51
+            ? sample(angle < Math.PI / 2 ? u : -u)
+            : blend(right, left, Math.round(128 + 148 * Math.cos(angle)));
+      }
+      for (
+        let x = Math.ceil((center - r * 0.94) * scale);
+        x < (center + r * 0.94) * scale;
+        x++
+      ) {
+        const column = Math.round(
+          ((((x + 0.5) / scale - center) / r + 1) * columns) / 2,
+        );
+        const index = at(x, zAt[column]);
+        if (front[index] >>> 24 < 220) continue;
+        pixels[count] = index;
+        uv[count] = strip + (angleAt[column] & mask);
+        light[count++] = 224 + shade[column] / 8;
+      }
+    }
+  }
   if (cap) {
     // The blue cap has repeated ribs. Map one unobscured section of the
     // photographed cap to each quadrant so it turns with the label.
@@ -217,7 +213,7 @@ export function projectPack(
     }
   }
 
-  return (turns: number, output: Uint32Array) => {
+  function render(turns: number, output: Uint32Array) {
     const offset = Math.round(turns * columns);
     if (!(offset & mask)) {
       output.set(front);
@@ -233,7 +229,8 @@ export function projectPack(
         ((((c & 0xff00ff) * l) >>> 8) & 0xff00ff) |
         ((((c & 0xff00) * l) >>> 8) & 0xff00);
     }
-  };
+  }
+  return Object.assign(render, { applyPrint });
 }
 
 // Limit the animated surface independently of a phone's screen density.
@@ -255,18 +252,22 @@ export function packRenderer(image: HTMLImageElement, product: Product) {
   canvas.setAttribute("aria-hidden", "true");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
-  const back = reverseLabel(product);
-  if (!back) return;
+  const sheet = readyPrint();
+  const wrap = printSurface(product, sheet);
+  if (!wrap) return;
   ctx.drawImage(image, 0, 0, width, canvas.height);
   const data = ctx.getImageData(0, 0, width, canvas.height);
   const output = new Uint32Array(data.data.buffer);
-  const paint = projectPack(product.slug, width, output.slice(), back);
+  const paint = projectPack(product.slug, width, output.slice(), wrap);
   const [, , , , , , lid, rx, ry, center = 112.5] = profiles[product.slug];
   const scale = width / 225;
   image.after(canvas);
   image.style.opacity = "0";
-  return {
+  let last = 0;
+  let disposed = false;
+  const renderer = {
     paint(turns: number) {
+      last = turns;
       paint(turns, output);
       ctx.putImageData(data, 0, 0);
       // Rotate the lid in its circular plane, then restore its perspective.
@@ -282,10 +283,32 @@ export function packRenderer(image: HTMLImageElement, product: Product) {
         ctx.drawImage(image, -center / rx, -lid / ry, 225 / rx, 300 / ry);
         ctx.restore();
       }
+      // Ease the outer edges between the full-resolution photo and the
+      // reconstructed label across the first and last few degrees.
+      const distance = Math.abs(turns - Math.round(turns));
+      if (distance > 0 && distance < 0.018) {
+        ctx.globalAlpha = 1 - distance / 0.018;
+        ctx.drawImage(image, 0, 0, width, canvas.height);
+        ctx.globalAlpha = 1;
+      }
     },
     dispose() {
+      disposed = true;
       image.style.removeProperty("opacity");
       canvas.remove();
     },
   };
+  if (!sheet) {
+    // A cold or offline first swipe can start immediately. Update the same
+    // projection once, even when the user holds a turn at the rear.
+    preparePrint().then((art) => {
+      if (disposed || !art) return;
+      const detail = printSurface(product, art);
+      if (detail) {
+        paint.applyPrint(detail);
+        renderer.paint(last);
+      }
+    });
+  }
+  return renderer;
 }

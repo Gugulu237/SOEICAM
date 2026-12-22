@@ -41,6 +41,12 @@ const nextConfig = {
         ],
       },
       {
+        source: "/brand/spin/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
         source: "/films/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },

@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { Product } from "@/lib/products";
 import Image from "./BrandImage";
+import { preparePrint } from "./packPrint";
 import { packRenderer } from "./packProjection";
 import { completesSwipe, neighbour, swipeAxis, swipeSpan } from "./packSwipe";
 
@@ -58,7 +59,7 @@ function project(turn: Turn, incoming: boolean, progress: number) {
 function draw(turn: Turn, progress: number) {
   turn.progress = progress;
   // Show the whole back at 180 degrees. Change the flavour in a short
-  // interval just after it, while the front lettering is out of sight.
+  // interval just after it, as the next side panel turns into view.
   const mix = Math.min(1, Math.max(0, (progress - 0.51) * 10));
   if (mix < 1) project(turn, false, progress);
   if (mix > 0) project(turn, true, progress);
@@ -125,6 +126,7 @@ export function usePackTurn(
   function begin(surface: HTMLElement, direction: number) {
     const previous = motion.current;
     if (previous) stop(previous);
+    void preparePrint();
     const target = neighbour(choices, index, direction);
     const turn: Turn = {
       surface,

@@ -47,7 +47,7 @@ test("the front moves with the finger, the reverse faces us at half a turn and a
   const front = Uint32Array.from({ length: w * 300 }, (_, i) =>
     i % w < 112 ? 0xff0000ff : 0xff00ff00,
   );
-  const back = new Uint32Array(192 * 192).fill(0xffff0000);
+  const back = new Uint32Array(512 * 128).fill(0xffff0000);
   const output = front.slice();
   const render = projectPack("stirred-nature-500g", w, front, back);
   render(0.125, output);
@@ -72,7 +72,7 @@ test("every product keeps its silhouette, including on the side and rear", async
       .resize(150, 200).ensureAlpha().raw().toBuffer();
     const front = new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
     const output = front.slice();
-    const render = projectPack(product.slug, 150, front, new Uint32Array(192 * 192).fill(0xffffffff));
+    const render = projectPack(product.slug, 150, front, new Uint32Array(512 * 128).fill(0xffffffff));
     for (const turns of [0.25, 0.5, 0.75]) {
       render(turns, output);
       let changed = 0;
@@ -86,5 +86,67 @@ test("every product keeps its silhouette, including on the side and rear", async
     }
     render(1, output);
     assert.deepEqual(output, front);
+  }
+});
+
+test("bottles have distinct quarter-turn panels and a second readable brand face", () => {
+  const w = 225;
+  const center = 205 * w + 112;
+  const front = Uint32Array.from({ length: w * 300 }, (_, i) =>
+    i % w < 112 ? 0xff0000ff : 0xff00ff00,
+  );
+  const output = front.slice();
+  const panel = new Uint32Array(512 * 128).fill(0xff000000);
+  const render = projectPack("drinkable-nature-330g", w, front, panel);
+  render(0.25, output);
+  assert.equal(output[center], 0xff000000);
+  // Late artwork should update the current view without rebuilding geometry.
+  for (let i = 0; i < panel.length; i++)
+    panel[i] = i % 512 < 256 ? 0xffff0000 : 0xff00ffff;
+  render.applyPrint(panel);
+  render(0.25, output);
+  assert.ok(output[center] & 0xffff);
+  assert.equal(output[center] & 0xff0000, 0);
+  render(-0.25, output);
+  assert.ok(output[center] & 0xff0000);
+  assert.equal(output[center] & 0xffff, 0);
+  for (const dir of [1, -1]) {
+    render(dir * 0.5, output);
+    assert.ok(output[center - 12] & 0xff);
+    assert.ok(output[center + 12] & 0xff00);
+    render(dir, output);
+    assert.deepEqual(output, front);
+  }
+});
+
+test("one small print sheet is shared on demand and can retry a failed request", async () => {
+  const { preparePrint, readyPrint } = require("../src/components/packPrint.ts");
+  const requests = [];
+  const original = global.Image;
+  global.Image = class {
+    set src(url) {
+      this.url = url;
+      requests.push(this);
+    }
+  };
+  try {
+    assert.equal(readyPrint(), undefined);
+    const first = preparePrint();
+    assert.equal(preparePrint(), first);
+    assert.equal(requests.length, 1);
+    requests[0].onerror();
+    assert.equal(await first, undefined);
+    const retry = preparePrint();
+    requests[1].onload();
+    assert.equal(await retry, readyPrint());
+    assert.equal(await preparePrint(), requests[1]);
+    assert.equal(requests.length, 2);
+    const file = require("node:path").join(__dirname, "../public", readyPrint().url);
+    const { width, height, format } = await require("sharp")(file).metadata();
+    assert.deepEqual([width, height, format], [384, 84, "webp"]);
+    assert.ok(require("node:fs").statSync(file).size < 8192);
+  } finally {
+    if (original === undefined) delete global.Image;
+    else global.Image = original;
   }
 });
