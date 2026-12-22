@@ -236,7 +236,7 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
 .product-card.yola-tile h3 { margin: .14rem 0 0; font-size: clamp(1.1rem, 1.5vw, 1.38rem); line-height: 1.18; letter-spacing: -.02em; }
 .yola-peek,
 .yola-peek-close,
-.yola-stage-control span {
+.yola-stage-control .yola-zoom-icon {
   position: absolute;
   top: .72rem;
   right: .72rem;
@@ -250,7 +250,7 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
   border: 0;
   transition: color .2s, background-color .2s;
 }
-.yola-peek:hover, .yola-peek-close:hover, .yola-stage-control:hover span { color: white; background: var(--green); }
+.yola-peek:hover, .yola-peek-close:hover, .yola-stage-control:hover .yola-zoom-icon { color: white; background: var(--green); }
 
 /* Full product view and zoom */
 .yola-crumbs {
@@ -291,7 +291,6 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
   border: 0;
   cursor: zoom-in;
   touch-action: pan-y pinch-zoom;
-  animation: yola-spring .55s cubic-bezier(.2,.85,.34,1.23);
 }
 .yola-stage-control:focus-visible { outline: 3px solid var(--green); outline-offset: -5px; border-radius: inherit; }
 .yola-stage-control img {
@@ -311,7 +310,7 @@ a.range-label:hover { text-decoration: underline; text-underline-offset: .25em; 
   transform: scale(1.85);
   transform-origin: var(--zoom-x, 50%) var(--zoom-y, 55%);
 }
-.yola-stage-control span { top: auto; bottom: 1rem; right: 1rem; }
+.yola-stage-control .yola-zoom-icon { top: auto; bottom: 1rem; right: 1rem; }
 .yola-detail-copy { padding-top: .6rem; min-width: 0; }
 .yola-detail-copy h1 { margin: .65rem 0 .85rem; font-size: clamp(2.1rem, 4.4vw, 3.85rem); }
 .yola-detail-copy > p, .yola-peek-copy p { margin: 0; color: var(--muted); line-height: 1.6; max-width: 40ch; }

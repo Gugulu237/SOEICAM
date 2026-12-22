@@ -159,3 +159,67 @@
     translate: calc(10% * var(--turn)) calc(-4% * var(--approach, 0));
   }
 }
+
+/* Keep the swipe rotation independent of each pack's scroll and zoom pose. */
+.pack-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+.pack-incoming,
+.y-next-wash,
+.y-next-art {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-turning] {
+    --p: var(--pack-progress, 0);
+    --direction: var(--pack-direction, 1);
+    cursor: grabbing;
+    user-select: none;
+  }
+  /* Keep different silhouettes intact when switching formats or sizes. */
+  [data-turning] .pack-face {
+    --spin: calc(var(--direction) * var(--p));
+    --distance: max(var(--spin), calc(-1 * var(--spin)));
+    transform: translateX(calc(62% * var(--spin))) perspective(1250px)
+      rotateY(calc(65deg * var(--spin))) rotateZ(calc(9deg * var(--spin)))
+      scale(calc(1 - 0.38 * var(--distance)));
+    opacity: clamp(0, (0.72 - var(--distance)) * 4, 1);
+    will-change: transform, opacity;
+  }
+  [data-turning] .pack-incoming {
+    --spin: calc(var(--direction) * (var(--p) - 1));
+  }
+  /* On identical shapes, turn the label across the pack in place. */
+  @supports (mask-image: linear-gradient(black, transparent)) {
+    [data-turning="flavour"] .pack-face {
+      --roll: calc(var(--direction) * var(--p) * (1 - var(--p)));
+      --edge-angle: calc(-90deg * var(--direction));
+      --cut: calc(150% - var(--p) * 200%);
+      transform: rotateZ(calc(48deg * var(--roll))) perspective(1800px)
+        rotateY(calc(68deg * var(--spin)));
+      mask-image: linear-gradient(
+        var(--edge-angle),
+        black calc(var(--cut) - 2%),
+        transparent calc(var(--cut) + 7%)
+      );
+      opacity: 1;
+    }
+    [data-turning="flavour"] .pack-incoming {
+      mask-image: linear-gradient(
+        var(--edge-angle),
+        transparent calc(var(--cut) - 7%),
+        black calc(var(--cut) + 2%)
+      );
+    }
+  }
+  .y-hero[data-turning] .y-art {
+    opacity: calc(1 - var(--pack-progress, 0));
+  }
+  .y-hero[data-turning] :is(.y-next-art, .y-next-wash) {
+    opacity: var(--pack-progress, 0);
+  }
+}

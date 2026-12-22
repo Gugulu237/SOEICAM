@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start --hostname 0.0.0.0 --port 3010",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/enquiries.test.cjs scripts/outlets.test.cjs scripts/agents.test.cjs",
+    "test": "node --test scripts/enquiries.test.cjs scripts/outlets.test.cjs scripts/agents.test.cjs scripts/pack-swipe.test.cjs",
     "qa:seo": "node scripts/seo-audit.cjs",
     "qa:agents": "node scripts/agent-audit.cjs"
   },

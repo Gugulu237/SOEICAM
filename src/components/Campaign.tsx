@@ -1,18 +1,13 @@
 "use client";
 
+import { PackFaces, usePackTurn } from "./PackTurn";
 import { followScroll } from "./scrollMotion";
 
 import Image from "@/components/BrandImage";
-import { useRef, useState, type PointerEvent, type TouchEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Play, X } from "lucide-react";
-import {
-  categories,
-  flavors,
-  products,
-  sizeLabels,
-  type Product,
-} from "@/lib/products";
+import { categories, flavors, products, sizeLabels } from "@/lib/products";
 import { useLanguage } from "./SiteShell";
 import Link from "./LocalizedLink";
 import FlavourSwatch from "./FlavourSwatch";
@@ -58,29 +53,7 @@ const scenes = campaigns.map(([slug, background, fr, en]) => ({
 }));
 type Scene = (typeof scenes)[number];
 
-function useSwipe(change: (delta: number) => void) {
-  const start = useRef<{ x: number; y: number } | null>(null);
-  return {
-    onTouchStart(event: TouchEvent) {
-      const t = event.touches[0];
-      start.current =
-        event.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
-    },
-    onTouchEnd(event: TouchEvent) {
-      const t = event.changedTouches[0],
-        point = start.current;
-      start.current = null;
-      if (!point || !t) return;
-      const dx = t.clientX - point.x,
-        dy = t.clientY - point.y;
-      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4)
-        change(dx < 0 ? 1 : -1);
-    },
-    onTouchCancel() {
-      start.current = null;
-    },
-  };
-}
+const lineup = scenes.map((s) => s.product);
 
 export function Brush() {
   return (
@@ -99,33 +72,21 @@ export function Brush() {
   );
 }
 
-function Pack({ product }: { product: Product }) {
-  const { language } = useLanguage();
-  return (
-    <Image
-      className="y-pack"
-      src={product.image}
-      alt={`YOLA ${flavors[language][product.flavor]} · ${categories[language][product.category]} · ${sizeLabels[product.size]}`}
-      width={1086}
-      height={1448}
-      sizes="(max-width: 740px) 56vw, (max-width: 1350px) 34vw, 490px"
-      preload
-      fetchPriority="high"
-      draggable={false}
-    />
-  );
-}
-
 function CampaignArt({
   scene,
+  turn,
   onChange,
 }: {
   scene: Scene;
+  turn: ReturnType<typeof usePackTurn>;
   onChange: () => void;
 }) {
   const { language } = useLanguage();
+  const { product } = scene;
+  const next = scenes.find((s) => s.product.slug === turn.incoming?.slug);
   function tilt(e: PointerEvent<HTMLButtonElement>) {
     if (
+      e.buttons ||
       e.pointerType !== "mouse" ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
@@ -141,37 +102,62 @@ function CampaignArt({
     );
   }
   return (
-    <div className="y-scene">
-      <div className="y-art" key={scene.background}>
-        <Image
-          src={scene.background}
-          fill
-          sizes="(max-width: 740px) 100vw, (max-width: 1650px) 65vw, 1200px"
-          alt=""
-          loading="eager"
-          draggable={false}
+    <>
+      {next && (
+        <div
+          className="y-next-wash"
+          data-flavour={next.product.flavor}
+          aria-hidden="true"
         />
+      )}
+      <div className="y-scene">
+        {[scene, next].map(
+          (art, i) =>
+            art && (
+              <div
+                className={i ? "y-art y-next-art" : "y-art"}
+                data-flavour={art.product.flavor}
+                key={art.product.slug}
+              >
+                <Image
+                  src={art.background}
+                  fill
+                  sizes="(max-width: 740px) 100vw, (max-width: 1650px) 65vw, 1200px"
+                  alt=""
+                  loading="eager"
+                  draggable={false}
+                />
+              </div>
+            ),
+        )}
+        <button
+          type="button"
+          className="y-lift"
+          onClick={onChange}
+          onPointerMove={tilt}
+          onPointerLeave={(e) => {
+            e.currentTarget.style.removeProperty("--tilt");
+            e.currentTarget.style.removeProperty("--lift");
+          }}
+          aria-label={
+            language === "fr"
+              ? "Passer au parfum suivant"
+              : "Try the next flavour"
+          }
+        >
+          <span className="y-float">
+            <PackFaces
+              product={product}
+              turn={turn}
+              className="y-pack"
+              alt={`YOLA ${flavors[language][product.flavor]} · ${categories[language][product.category]} · ${sizeLabels[product.size]}`}
+              sizes="(max-width: 740px) 56vw, (max-width: 1350px) 34vw, 490px"
+              preload
+            />
+          </span>
+        </button>
       </div>
-      <button
-        type="button"
-        className="y-lift"
-        onClick={onChange}
-        onPointerMove={tilt}
-        onPointerLeave={(e) => {
-          e.currentTarget.style.removeProperty("--tilt");
-          e.currentTarget.style.removeProperty("--lift");
-        }}
-        aria-label={
-          language === "fr"
-            ? "Passer au parfum suivant"
-            : "Try the next flavour"
-        }
-      >
-        <span className="y-float" key={scene.product.slug}>
-          <Pack product={scene.product} />
-        </span>
-      </button>
-    </div>
+    </>
   );
 }
 
@@ -319,7 +305,9 @@ export default function Campaign() {
     product = scene.product;
   const step = (by: number) =>
     setIndex((prev) => (prev + by + scenes.length) % scenes.length);
-  const swipe = useSwipe(step);
+  const turn = usePackTurn(product, lineup, (item) =>
+    setIndex(lineup.indexOf(item)),
+  );
   const name = flavors[language][product.flavor];
   return (
     <section
@@ -328,7 +316,7 @@ export default function Campaign() {
       data-flavour={product.flavor}
       data-long={name.length > 8}
       aria-labelledby="home-title"
-      {...swipe}
+      {...turn.events}
       onKeyDown={(e) => {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
         e.preventDefault();
@@ -346,7 +334,7 @@ export default function Campaign() {
         }
       }}
     >
-      <CampaignArt scene={scene} onChange={() => step(1)} />
+      <CampaignArt scene={scene} turn={turn} onChange={() => step(1)} />
       <div className="y-hero-in">
         <div className="y-copy">
           <div aria-live="polite" aria-atomic="true">

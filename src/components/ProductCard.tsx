@@ -1,10 +1,11 @@
 "use client";
 
+import { PackFaces, usePackTurn } from "./PackTurn";
 import { followScroll } from "./scrollMotion";
 
 import Image from "@/components/BrandImage";
 import { Eye, ZoomIn, ZoomOut } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "./LocalizedLink";
 import { useLanguage } from "./SiteShell";
 import { getProductContent } from "@/lib/product-content";
@@ -98,15 +99,19 @@ export function PackLineup({ items }: { items: Product[] }) {
 
 export function PackStage({
   product,
-  onSwipe,
+  choices,
+  onSelect,
 }: {
   product: Product;
-  onSwipe?: (direction: number) => void;
+  choices: Product[];
+  onSelect: (product: Product) => void;
 }) {
   const { language } = useLanguage();
   const fr = language === "fr";
-  const [zoomed, setZoomed] = useState(false);
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  const [zoom, setZoom] = useState<string | null>(null);
+  if (zoom && zoom !== product.slug) setZoom(null);
+  const zoomed = zoom === product.slug;
+  const turn = usePackTurn(product, choices, onSelect);
   const zoomLabel = fr ? "Agrandir la photo" : "Zoom product image";
   const normalLabel = fr ? "Réduire la photo" : "Zoom out";
   return (
@@ -124,9 +129,11 @@ export function PackStage({
         aria-label={zoomed ? normalLabel : zoomLabel}
         title={zoomed ? normalLabel : zoomLabel}
         data-zoom={zoomed}
-        onClick={() => setZoomed(!zoomed)}
+        {...turn.events}
+        onClick={() => setZoom(zoomed ? null : product.slug)}
         onPointerMove={(e) => {
-          if (!zoomed || e.pointerType !== "mouse") return;
+          turn.events.onPointerMove(e);
+          if (!zoomed || e.buttons || e.pointerType !== "mouse") return;
           const el = e.currentTarget;
           const rect = el.getBoundingClientRect();
           el.style.setProperty(
@@ -139,41 +146,21 @@ export function PackStage({
           );
         }}
         onPointerLeave={(e) => {
+          turn.events.onPointerLeave(e);
           e.currentTarget.style.removeProperty("--zoom-x");
           e.currentTarget.style.removeProperty("--zoom-y");
         }}
-        onTouchStart={(e) => {
-          const point = e.touches[0];
-          touch.current =
-            e.touches.length === 1
-              ? { x: point.clientX, y: point.clientY }
-              : null;
-        }}
-        onTouchCancel={() => {
-          touch.current = null;
-        }}
-        onTouchEnd={(e) => {
-          const start = touch.current;
-          touch.current = null;
-          if (!start || !onSwipe || e.touches.length) return;
-          const end = e.changedTouches[0];
-          const x = end.clientX - start.x;
-          if (
-            Math.abs(x) > Math.max(45, Math.abs(end.clientY - start.y) * 1.5)
-          ) {
-            onSwipe(x < 0 ? 1 : -1);
-          }
-        }}
       >
-        <Image
-          src={product.image}
+        <PackFaces
+          product={product}
+          turn={turn}
           alt={getProductContent(product, language).alt}
-          draggable={false}
           fill
-          loading="eager"
           sizes="(max-width: 720px) 90vw, 570px"
         />
-        <span>{zoomed ? <ZoomOut size={20} /> : <ZoomIn size={20} />}</span>
+        <span className="yola-zoom-icon">
+          {zoomed ? <ZoomOut size={20} /> : <ZoomIn size={20} />}
+        </span>
       </button>
     </div>
   );

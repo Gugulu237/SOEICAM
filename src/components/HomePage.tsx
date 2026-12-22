@@ -1,5 +1,6 @@
 "use client";
 
+import { PackFaces, usePackTurn } from "./PackTurn";
 import { followScroll } from "./scrollMotion";
 
 import Image, { brandUrl } from "@/components/BrandImage";
@@ -128,7 +129,10 @@ function Match() {
   const fr = language === "fr";
   const [mode, setMode] = useState<Mode>("stirred");
   const [pick, setPick] = useState<Product>(starter);
-  const options = pool(mode);
+  const options = pool(mode).sort(
+    (a, b) => flavorOrder.indexOf(a.flavor) - flavorOrder.indexOf(b.flavor),
+  );
+  const turn = usePackTurn(pick, options, setPick);
   const result = getProductContent(pick, language);
   function choose(next: Mode) {
     const list = pool(next);
@@ -208,6 +212,7 @@ function Match() {
         <Link
           ref={followScroll}
           className="y-match-result"
+          {...turn.events}
           href={"/products/" + pick.slug}
         >
           <Image
@@ -218,15 +223,14 @@ function Match() {
             height={360}
             alt=""
           />
-          <Image
-            className="y-match-pack"
-            src={pick.image}
-            key={pick.slug}
-            width={280}
-            height={373}
-            sizes="(max-width: 650px) 40vw, 238px"
-            alt={result.alt}
-          />
+          <span className="y-match-pack">
+            <PackFaces
+              product={pick}
+              turn={turn}
+              sizes="(max-width: 650px) 40vw, 238px"
+              alt={result.alt}
+            />
+          </span>
           <span className="y-match-name" aria-live="polite">
             <strong>
               <YolaLogo /> {flavors[language][pick.flavor]}

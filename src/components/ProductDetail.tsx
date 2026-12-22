@@ -70,12 +70,9 @@ export default function ProductDetail({ product }: { product: Product }) {
       </nav>
       <section ref={followScroll} className="yola-detail-layout">
         <PackStage
-          key={product.slug}
           product={product}
-          onSwipe={(delta) => {
-            const index = browse.findIndex((p) => p.slug === product.slug);
-            const next =
-              browse[(index + delta + browse.length) % browse.length];
+          choices={browse}
+          onSelect={(next) => {
             router.push(localizedPath(language, `/products/${next.slug}`), {
               scroll: false,
             });

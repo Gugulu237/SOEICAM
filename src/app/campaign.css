@@ -32,13 +32,21 @@
   /* Keep keyboard scrolling on the page when the splash grows past the wave. */
   overflow: hidden;
   overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+.y-hero,
+.y-next-wash {
   background: linear-gradient(
     100deg,
     var(--wash) 6%,
     color-mix(in srgb, var(--wash) 73%, var(--edge)) 36%,
     var(--edge) 78%
   );
-  touch-action: pan-y pinch-zoom;
+}
+.y-next-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
 }
 .y-scene {
   position: absolute;
@@ -54,7 +62,7 @@
 .y-art img {
   object-fit: fill;
 }
-[data-flavour="unsweetened"] .y-art img {
+.y-art[data-flavour="unsweetened"] img {
   filter: hue-rotate(-47deg) saturate(0.7);
 }
 .y-lift {
@@ -81,6 +89,7 @@
   width: 100%;
 }
 .y-float {
+  position: relative;
   animation: y-pop 0.62s cubic-bezier(0.25, 1.35, 0.46, 1) both;
 }
 .y-pack {
@@ -92,9 +101,6 @@
 }
 .y-lift .y-pack {
   transform: rotate(11deg);
-}
-.y-lift:active .y-float {
-  scale: 0.96;
 }
 @keyframes y-appear {
   from {
@@ -353,6 +359,9 @@
   .y-hero {
     height: auto;
     --art-height: clamp(245px, 74vw, 354px);
+  }
+  .y-hero,
+  .y-next-wash {
     background: linear-gradient(
       176deg,
       var(--wash) 12%,
@@ -772,6 +781,7 @@ html:has(.y-film[open]) {
   rotate: 150deg;
 }
 .y-match-result {
+  touch-action: pan-y pinch-zoom;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -788,13 +798,18 @@ html:has(.y-film[open]) {
   top: -2%;
 }
 .y-match-pack {
+  position: relative;
   width: 65%;
   height: clamp(210px, 22vw, 325px);
-  object-fit: contain;
   rotate: 8deg;
   animation: y-pop 0.5s ease-out;
   filter: drop-shadow(0 12px 10px #492c251a);
   transition: rotate 0.25s;
+}
+.y-match-pack img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .y-match-result:hover .y-match-pack {
   rotate: 0deg;

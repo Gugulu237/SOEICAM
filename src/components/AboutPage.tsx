@@ -25,15 +25,16 @@ export function PackPreview({
 }) {
   const { copy, language } = useLanguage();
   const [selected, select] = useState(0);
-  const product = products.find((item) => item.slug === choices[selected]?.slug);
+  const items = choices.map((choice) => products.find((item) => item.slug === choice.slug));
+  const product = items[selected];
   if (!product) return null;
   const name = productName(product, language);
   return (
     <div ref={followScroll} className="yola-preview">
       <PackStage
-        key={product.slug}
+        choices={items.filter((item) => item !== undefined)}
         product={product}
-        onSwipe={(direction) => select((selected + choices.length + direction) % choices.length)}
+        onSelect={(item) => select(items.indexOf(item))}
       />
       <div
         className={showFlavours ? "yola-preview-flavours" : "yola-switch"}
@@ -41,7 +42,7 @@ export function PackPreview({
         aria-label={label}
       >
         {choices.map((choice, index) => {
-          const option = products.find((item) => item.slug === choice.slug);
+          const option = items[index];
           if (!option) return null;
           return (
             <button

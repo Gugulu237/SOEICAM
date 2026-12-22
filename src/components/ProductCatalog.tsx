@@ -81,7 +81,7 @@ function QuickView({
         >
           <X size={21} />
         </button>
-        <PackStage key={product.slug} product={product} onSwipe={step} />
+        <PackStage product={product} choices={choices} onSelect={onSelect} />
         <div className="yola-peek-copy">
           <div aria-live="polite" aria-atomic="true">
             <span className="range-label">
