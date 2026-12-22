@@ -31,7 +31,7 @@ test("short slow drags snap back, intentional flicks and long drags commit", () 
   }
 });
 
-test("full turn travel stays practical on compact previews and wide desktops", () => {
+test("swipe travel stays practical on compact previews and wide desktops", () => {
   assert.equal(swipeSpan(190), 144);
   assert.equal(swipeSpan(390), 215);
   assert.equal(swipeSpan(1570), 300);
@@ -198,5 +198,45 @@ test("one small print sheet is shared on demand and can retry a failed request",
   } finally {
     if (original === undefined) delete global.Image;
     else global.Image = original;
+  }
+});
+
+const { swipePose } = require("../src/components/packSwipe.ts");
+
+test("the two photos follow opposite swipes symmetrically without rotating", () => {
+  const travel = 172;
+  function read(layer, progress, direction) {
+    const pose = swipePose(layer, progress, direction, travel);
+    const match = /^translate3d\(([^p]+)px,([^%]+)%,0\) scale\(([^)]+)\)$/.exec(pose.transform);
+    assert.ok(match, "only translation and uniform scaling on the photos");
+    return { x: Number(match[1]), y: Number(match[2]), scale: Number(match[3]), opacity: pose.opacity };
+  }
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i <= 100; i++) {
+      const p = i / 100;
+      const out = read("out", p, sign);
+      const next = read("in", p, sign);
+      assert.ok(Math.abs(out.x - next.x - sign * travel) < 1e-6);
+      assert.ok(out.y >= 0 && next.y <= 0);
+      assert.ok(Math.max(out.opacity, next.opacity) > 0.95);
+      assert.ok(out.scale > 0.5 && next.scale > 0.5);
+    }
+    assert.deepEqual(read("out", 0, sign), { x: 0, y: 0, scale: 1, opacity: 1 });
+    assert.deepEqual(read("in", 1, sign), { x: 0, y: 0, scale: 1, opacity: 1 });
+    assert.ok(read("in", 0.5, sign).opacity > 0.95);
+    assert.ok(read("out", 0.5, sign).opacity > 0.95);
+  }
+});
+
+test("the splash appears only during the glide and the two backgrounds stay in sync", () => {
+  for (const sign of [-1, 1]) {
+    for (const p of [0, 0.15, 0.5, 0.75, 1]) {
+      const pose = layer => swipePose(layer, p, sign, 170);
+      assert.equal(pose("wash").opacity, p);
+      assert.equal(pose("art").opacity + pose("nextArt").opacity, 1);
+      assert.equal(pose("splash").opacity > 0, p !== 0 && p !== 1);
+    }
+    assert.equal(swipePose("in", 0.15, sign, 170).opacity, 0);
+    assert.equal(swipePose("out", 0.15, sign, 170).opacity, 1);
   }
 });

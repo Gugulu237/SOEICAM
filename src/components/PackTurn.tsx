@@ -9,9 +9,14 @@ import {
 } from "react";
 import type { Product } from "@/lib/products";
 import Image from "./BrandImage";
-import { preparePrint } from "./packPrint";
-import { packRenderer } from "./packProjection";
-import { completesSwipe, neighbour, swipeAxis, swipeSpan } from "./packSwipe";
+import {
+  completesSwipe,
+  neighbour,
+  swipeAxis,
+  swipeSpan,
+  swipePose,
+  type SwipeLayer,
+} from "./packSwipe";
 
 type Drag = {
   id: number;
@@ -24,10 +29,9 @@ type Drag = {
 };
 type Turn = {
   surface: HTMLElement;
-  product: Product;
-  current?: ReturnType<typeof packRenderer> | null;
-  next?: ReturnType<typeof packRenderer> | null;
-  layers?: HTMLElement[];
+  layers?: { element: HTMLElement; kind: SwipeLayer }[];
+  travel: number;
+  animations?: Animation[];
   target: Product;
   direction: number;
   progress: number;
@@ -38,60 +42,48 @@ type Turn = {
   timeout?: number;
 };
 
-function project(turn: Turn, incoming: boolean, progress: number) {
-  const slot = incoming ? "next" : "current";
-  // Use the native photo at both ends, even while navigation is pending.
-  if (progress === 0 || progress === 1) {
-    turn[slot]?.dispose();
-    turn[slot] = undefined;
-    return;
+// Read geometry once at the start of a gesture. Only the photo wrappers
+// move, so the image's existing scroll, hover and zoom styles stay intact.
+function layers(turn: Turn) {
+  if (turn.layers) return turn.layers;
+  const plate = turn.surface.querySelector<HTMLElement>(".pack-face");
+  if (plate && !turn.travel) {
+    const width = Math.min(plate.clientWidth, plate.clientHeight * 0.75);
+    turn.travel = width * 0.76;
   }
-  if (turn[slot] === undefined) {
-    const photo = turn.surface.querySelector<HTMLImageElement>(
-      incoming ? ".pack-incoming img" : ".pack-face:not(.pack-incoming) img",
-    );
-    if (!photo?.naturalWidth) return;
-    try {
-      turn[slot] =
-        packRenderer(photo, incoming ? turn.target : turn.product) ?? null;
-    } catch {
-      // Canvas readback may be blocked. Leave the accessible photo in place.
-      turn[slot] = null;
-    }
+  turn.layers = [];
+  const roles = {
+    ".pack-face:not(.pack-incoming)": "out",
+    ".pack-incoming": "in",
+    ".pack-splash": "splash",
+    ".y-art:not(.y-next-art)": "art",
+    ".y-next-art": "nextArt",
+    ".y-next-wash": "wash",
+  } as const;
+  for (const [selector, kind] of Object.entries(roles)) {
+    const element = turn.surface.querySelector<HTMLElement>(selector);
+    if (element) turn.layers.push({ element, kind });
   }
-  turn[slot]?.paint(turn.direction * progress);
+  return turn.layers;
 }
 
 function draw(turn: Turn, progress: number) {
   turn.progress = progress;
-  // Hand off just past the rear view, where the front logos are hidden
-  // on the cups. Cross-fading the photos doubles lettering and lid edges.
-  const showNext = turn.ready && progress > 0.5;
-  project(turn, showNext, progress);
-  const layers = (turn.layers ??= Array.from(
-    turn.surface.querySelectorAll<HTMLElement>(
-      ".pack-face, .y-art, .y-next-wash",
-    ),
-  ));
-  for (const layer of layers) {
-    // Update the composited layers directly. An inherited custom property on
-    // the hero would invalidate the entire tree on each pointer movement.
-    const isPack = layer.classList.contains("pack-face");
-    const weight = isPack ? Number(showNext) : progress;
-    const incoming =
-      layer.classList.contains("pack-incoming") ||
-      layer.classList.contains("y-next-art") ||
-      layer.classList.contains("y-next-wash");
-    layer.style.opacity = String(incoming ? weight : 1 - weight);
+  for (const { element, kind } of layers(turn)) {
+    const pose = swipePose(kind, progress, turn.direction, turn.travel);
+    element.style.opacity = String(pose.opacity);
+    if (pose.transform) element.style.transform = pose.transform;
   }
 }
 
 function stop(turn: Turn) {
   cancelAnimationFrame(turn.frame);
   clearTimeout(turn.timeout);
-  turn.current?.dispose();
-  turn.next?.dispose();
-  turn.layers?.forEach((el) => el.style.removeProperty("opacity"));
+  turn.animations?.forEach((animation) => animation.cancel());
+  turn.layers?.forEach(({ element }) => {
+    element.style.removeProperty("opacity");
+    element.style.removeProperty("transform");
+  });
 }
 
 // Keep drag frames off React's render path. Only a change of neighbour mounts
@@ -125,11 +117,10 @@ export function usePackTurn(
   function begin(surface: HTMLElement, direction: number) {
     const previous = motion.current;
     if (previous) stop(previous);
-    void preparePrint();
     const target = neighbour(choices, index, direction);
     const turn: Turn = {
       surface,
-      product,
+      travel: 0,
       target,
       direction,
       progress: 0,
@@ -147,36 +138,58 @@ export function usePackTurn(
     cancelAnimationFrame(turn.frame);
     turn.phase = commit ? "committing" : "returning";
     clearTimeout(turn.timeout);
-    // Continue to the far side even on a slow link. Wait there only if the
-    // next image hasn't decoded yet. An unavailable product rolls back.
-    const waiting = commit && !turn.ready;
-    if (waiting)
+    // A slow connection must never leave an empty slot. While loading,
+    // the original photo stays visible, just off centre under the finger.
+    if (commit && !turn.ready) {
       turn.timeout = window.setTimeout(() => settle(turn, false), 10000);
-    const from = turn.progress;
-    const to = waiting ? 0.5 : commit ? 1 : 0;
-    const duration = (commit ? 700 : 350) * Math.sqrt(Math.abs(to - from));
-    const start = performance.now();
-    function animate() {
-      const t = duration
-        ? Math.min(1, Math.max(0, (performance.now() - start) / duration))
-        : 1;
-      // A nearly linear middle keeps the sides visible on a quick flick.
-      const eased = commit ? t + t * t * (1 - t) : t * (2 - t);
-      draw(turn, from + (to - from) * eased);
-      if (t < 1) turn.frame = requestAnimationFrame(animate);
-      else if (waiting) turn.frame = 0;
-      else if (commit) {
-        // Keep the last frame visible while a detail route is loading.
-        turn.phase = "selected";
-        select(turn.target);
-      } else reset();
+      return;
     }
-    turn.frame = requestAnimationFrame(animate);
+
+    const from = turn.progress;
+    const to = commit ? 1 : 0;
+    const remaining = Math.abs(to - from);
+    const finish = () => {
+      if (motion.current !== turn) return;
+      if (!commit) return reset();
+      // Leave the next photo in place if a detail route is still loading.
+      turn.phase = "selected";
+      draw(turn, 1);
+      turn.animations?.forEach((animation) => animation.cancel());
+      select(turn.target);
+    };
+    if (remaining < 0.005 || !turn.surface.animate) return finish();
+
+    // Release runs on the browser's compositor. The keyframes describe the
+    // same path as the drag, starting exactly where the finger let go.
+    const timing: KeyframeAnimationOptions = {
+      duration: (commit ? 420 : 265) * Math.sqrt(remaining),
+      easing: !commit
+        ? "ease-out"
+        : from === 0
+          ? "cubic-bezier(.32,0,.25,1)"
+          : "cubic-bezier(.22,.62,.28,1)",
+      fill: "forwards",
+    };
+    turn.animations = layers(turn).map(({ element, kind }) => {
+      const frames = Array.from({ length: 13 }, (_, i) =>
+        swipePose(
+          kind,
+          from + ((to - from) * i) / 12,
+          turn.direction,
+          turn.travel,
+        ),
+      );
+      return element.animate(frames, timing);
+    });
+    const primary = turn.animations[0];
+    if (!primary) return finish();
+    primary.onfinish = finish;
   }
 
   function loaded(item: Product) {
     const turn = motion.current;
     if (!turn || turn.target.slug !== item.slug || turn.ready) return;
+    if (turn.phase === "returning") return;
     turn.ready = true;
     turn.layers = undefined;
     if (turn.phase === "committing") settle(turn, true);
@@ -201,6 +214,19 @@ export function usePackTurn(
     const wasDragging = drag.current?.locked;
     drag.current = null;
     if (wasDragging && motion.current) settle(motion.current, false);
+  }
+
+  function failed(item: Product) {
+    const turn = motion.current;
+    if (
+      !turn ||
+      turn.target.slug !== item.slug ||
+      turn.ready ||
+      turn.phase === "returning"
+    )
+      return;
+    drag.current = null;
+    settle(turn, false);
   }
 
   function move(e: PointerEvent<HTMLElement>) {
@@ -237,7 +263,7 @@ export function usePackTurn(
     if (!turn.frame)
       turn.frame = requestAnimationFrame(() => {
         turn.frame = 0;
-        draw(turn, turn.ready ? turn.wanted : Math.min(turn.wanted, 0.5));
+        draw(turn, turn.ready ? turn.wanted : Math.min(turn.wanted, 0.15));
       });
   }
 
@@ -256,7 +282,7 @@ export function usePackTurn(
       const previous = motion.current;
       if (previous?.phase === "selected") return;
       if (previous?.phase === "committing" && previous.ready) {
-        cancelAnimationFrame(previous.frame);
+        stop(previous);
         previous.phase = "selected";
         draw(previous, 1);
         select(previous.target);
@@ -311,7 +337,7 @@ export function usePackTurn(
       settle(begin(surface, -1), true);
     }
   }
-  return { events, incoming: preview, loaded, advance };
+  return { events, incoming: preview, loaded, failed, advance };
 }
 
 export function PackFaces({
@@ -331,27 +357,46 @@ export function PackFaces({
   preload?: boolean;
   fill?: boolean;
 }) {
-  return [product, turn.incoming].map(
-    (item, i) =>
-      item && (
-        <span
-          key={item.slug}
-          className={i ? "pack-face pack-incoming" : "pack-face"}
-          aria-hidden={i ? true : undefined}
+  return (
+    <>
+      {turn.incoming && (
+        <svg
+          aria-hidden="true"
+          className="pack-splash"
+          viewBox="0 0 320 90"
+          fill="white"
         >
-          <Image
-            className={className}
-            src={item.image}
-            alt={i ? "" : alt}
-            {...(fill ? { fill: true } : { width: 1086, height: 1448 })}
-            sizes={sizes}
-            {...(preload && !i
-              ? { preload: true, fetchPriority: "high" as const }
-              : { loading: "eager" })}
-            onLoad={i ? () => turn.loaded(item) : undefined}
-            draggable={false}
-          />
-        </span>
-      ),
+          <path d="M14 54C65 76 181 83 260 30Q287 11 283 23C270 57 109 105 14 54Z" />
+          <path d="M94 80Q176 84 220 61Q182 86 94 80ZM271 44Q288 23 294 33Q296 39 271 44Z" />
+          <circle cx="301" cy="18" r="5" />
+          <circle cx="310" cy="30" r="2.5" />
+          <circle cx="46" cy="53" r="3" />
+        </svg>
+      )}
+      {[product, turn.incoming].map(
+        (item, i) =>
+          item && (
+            <span
+              key={item.slug}
+              className={i ? "pack-face pack-incoming" : "pack-face"}
+              aria-hidden={i ? true : undefined}
+            >
+              <Image
+                className={className}
+                src={item.image}
+                alt={i ? "" : alt}
+                {...(fill ? { fill: true } : { width: 1086, height: 1448 })}
+                sizes={sizes}
+                {...(preload && !i
+                  ? { preload: true, fetchPriority: "high" as const }
+                  : { loading: "eager" })}
+                onLoad={i ? () => turn.loaded(item) : undefined}
+                onError={i ? () => turn.failed(item) : undefined}
+                draggable={false}
+              />
+            </span>
+          ),
+      )}
+    </>
   );
 }

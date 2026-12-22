@@ -380,10 +380,15 @@
     text-align: center;
   }
   .y-copy h1 {
-    font-size: clamp(3.75rem, 14vw, 5.4rem);
+    /* Keep the photo and CTA anchored as longer flavour names scale down. */
+    --title-size: clamp(3.75rem, 14vw, 5.4rem);
+    font-size: var(--title-size);
+    min-height: calc(1.2 * var(--title-size));
     margin: 11px 0 0;
     align-items: center;
-    display: block;
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.19em;
     white-space: nowrap;
   }
   .y-type,
@@ -396,7 +401,7 @@
   }
   .y-copy h1 .yola-logo {
     width: 2.05em;
-    vertical-align: -0.23em;
+    flex-shrink: 0;
     margin: 0;
   }
   .y-taste {
@@ -494,7 +499,7 @@
     width: 39px;
   }
   .y-copy h1 {
-    font-size: 14vw;
+    --title-size: 14vw;
   }
   .y-line {
     font-size: 0.83rem;
@@ -714,6 +719,7 @@ html:has(.y-film[open]) {
 }
 .y-match {
   position: relative;
+  overflow-x: clip;
   background: linear-gradient(
     180deg,
     var(--wash),

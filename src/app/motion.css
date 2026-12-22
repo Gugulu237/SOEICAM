@@ -145,7 +145,7 @@
   }
   :is(.yola-detail-layout, .yola-preview)
     .yola-stage-control[data-zoom="false"]
-    :is(img, canvas) {
+    img {
     rotate: calc(18deg * var(--departure, 0));
   }
 }
@@ -197,7 +197,7 @@
   .y-match-pack,
   .yola-lineup-pack img,
   .yola-tile-art img,
-  .yola-stage-control :is(img, canvas) {
+  .yola-stage-control img {
     filter: none;
   }
   .yola-peek-dialog::backdrop {
@@ -206,7 +206,7 @@
   }
 }
 
-/* Keep the swipe rotation independent of each pack's scroll and zoom pose. */
+/* Move the photo wrappers independently of each image's scroll and zoom pose. */
 .pack-face {
   position: absolute;
   inset: 0;
@@ -215,19 +215,37 @@
   user-select: none;
 }
 .pack-incoming,
+.pack-splash,
 .y-next-wash,
 .y-next-art {
   opacity: 0;
 }
 
-[data-turning] {
+[data-turning],
+[data-turning] .y-lift {
   cursor: grabbing;
   user-select: none;
 }
-.pack-face canvas {
+.pack-splash {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  width: 142%;
+  left: -21%;
+  bottom: 3%;
+  height: 38%;
+  pointer-events: none;
+}
+.yola-stage-control .pack-splash {
+  width: 98%;
+  left: 1%;
+  bottom: 10%;
+}
+[data-turning] .pack-face {
+  will-change: transform, opacity;
+}
+[data-turning] .y-art {
+  will-change: transform, opacity;
+}
+.yola-stage-control[data-zoom="true"][data-turning] img {
+  transform: none;
+  transform-origin: center;
 }

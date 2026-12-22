@@ -80,7 +80,7 @@
   background: transparent;
 }
 .yola-preview .yola-stage-arc { transform: scale(1.08) translateY(1%) rotate(-8deg); }
-.yola-preview .yola-stage-control :is(img, canvas) { padding: 3%; }
+.yola-preview .yola-stage-control img { padding: 3%; }
 .yola-preview .yola-stage-control:focus-visible { outline-offset: -5px; }
 .yola-preview-flavours {
   display: flex;
