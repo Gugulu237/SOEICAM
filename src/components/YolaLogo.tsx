@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/BrandImage";
 
 // The name is part of the heading for screen readers and text-only clients.
 export default function YolaLogo({
@@ -17,7 +17,7 @@ export default function YolaLogo({
         height={704}
         sizes={hero ? "(max-width:740px) 125px, 245px" : "150px"}
         alt=""
-        priority={hero}
+        loading={hero ? "eager" : "lazy"}
         draggable={false}
       />
     </span>

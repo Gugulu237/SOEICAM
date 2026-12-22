@@ -1,67 +1,133 @@
 "use client";
 
-// Register fixed layout boxes only. The CSS moves their artwork, never the
-// measured boxes, so scrolling backwards produces exactly the same poses.
-const regions = new Set<HTMLElement>();
+// Keep in sync with the catalogue @supports block in motion.css. In supporting
+// browsers even a long product grid needs no JavaScript scroll tracking.
+const tileTimeline =
+  typeof CSS !== "undefined" &&
+  CSS.supports(
+    "(view-timeline-name: --tile) and (animation-timeline: --tile) and (animation-range-end: entry min(100% + 64px, 52dvh))",
+  );
+
+type Region = {
+  el: HTMLElement;
+  enters: boolean;
+  exits: boolean;
+};
+
+const regions = new Map<Element, Region>();
+const nearby = new Set<Region>();
 let frame = 0;
 let reduce: MediaQueryList | undefined;
 let resize: ResizeObserver | undefined;
+let visibility: IntersectionObserver | undefined;
+let header: Element | null;
 
 const unit = (n: number) => Math.min(1, Math.max(0, n)).toFixed(4);
 
 function render() {
   frame = 0;
-  if (reduce?.matches) return;
+  if (reduce?.matches || !nearby.size) return;
   const viewport = window.innerHeight;
-  const header = document.querySelector(".site-header")?.clientHeight ?? 0;
-  const poses = [];
-  // Batch reads ahead of writes. Pages with many products share one frame.
-  for (const el of regions) {
+  const offset = header?.clientHeight ?? 0;
+  const changes: [CSSStyleDeclaration, string, string][] = [];
+
+  // Read only stationary boxes, then apply changed values together. Avoid
+  // invalidating a whole card's styles as it exits if it only animates on entry.
+  for (const { el, enters, exits } of nearby) {
     const { top, bottom, height } = el.getBoundingClientRect();
-    if (height === 0 || top > viewport + 100 || bottom < -100) continue;
-    const entry = Math.min(height + 64, viewport * 0.52);
-    const exit = Math.min(height, viewport * 0.9);
-    poses.push({
-      el,
-      approach: unit(1 - (viewport - top) / entry),
-      departure: unit((header - top) / exit),
-    });
+    if (!height || top > viewport + 100 || bottom < -100) continue;
+    const style = el.style;
+    if (enters) {
+      const distance = Math.min(height + 64, viewport * 0.52);
+      const value = unit(1 - (viewport - top) / distance);
+      if (style.getPropertyValue("--approach") !== value)
+        changes.push([style, "--approach", value]);
+    }
+    if (exits) {
+      const distance = Math.min(height, viewport * 0.9);
+      const value = unit((offset - top) / distance);
+      if (style.getPropertyValue("--departure") !== value)
+        changes.push([style, "--departure", value]);
+    }
   }
-  for (const { el, approach, departure } of poses) {
-    if (el.style.getPropertyValue("--approach") !== approach)
-      el.style.setProperty("--approach", approach);
-    if (el.style.getPropertyValue("--departure") !== departure)
-      el.style.setProperty("--departure", departure);
-  }
+  for (const [style, name, value] of changes) style.setProperty(name, value);
 }
 
 function schedule() {
-  if (!frame && !reduce?.matches) frame = requestAnimationFrame(render);
+  if (!frame && nearby.size && !reduce?.matches)
+    frame = requestAnimationFrame(render);
+}
+
+function observe(region: Region) {
+  if (visibility) visibility.observe(region.el);
+  else nearby.add(region);
+  resize?.observe(region.el);
+  schedule();
+}
+
+function updateMotion() {
+  if (!regions.size || reduce?.matches) {
+    visibility?.disconnect();
+    resize?.disconnect();
+    visibility = resize = undefined;
+    nearby.clear();
+    header = null;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    return;
+  }
+  header = document.querySelector(".site-header");
+  if (typeof IntersectionObserver !== "undefined") {
+    visibility = new IntersectionObserver(
+      (entries, observer) => {
+        if (observer !== visibility) return;
+        for (const { target, isIntersecting } of entries) {
+          const region = regions.get(target);
+          if (!region) continue;
+          if (isIntersecting) nearby.add(region);
+          else nearby.delete(region);
+        }
+        schedule();
+      },
+      { rootMargin: "160px 0px" },
+    );
+  }
+  resize = new ResizeObserver(schedule);
+  resize.observe(document.body);
+  for (const region of regions.values()) observe(region);
 }
 
 // React runs the returned cleanup on unmount, including filtered catalogue tiles.
 export function followScroll(el: HTMLElement | null) {
   if (!el) return;
-  if (!regions.size) {
-    reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    reduce.addEventListener("change", schedule);
+  if (tileTimeline && el.matches(".yola-tile-art")) return;
+
+  const region = {
+    el,
+    enters: !el.matches?.(
+      ".y-hero, .yola-lineup, .yola-detail-layout, .yola-preview",
+    ),
+    exits: !el.matches?.(".y-heading, .y-range-panel, .y-social, .yola-tile-art"),
+  };
+  regions.set(el, region);
+  if (regions.size === 1) {
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
-    resize = new ResizeObserver(schedule);
-    resize.observe(document.body);
+    reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    reduce.addEventListener("change", updateMotion);
+    updateMotion();
+  } else if (!reduce?.matches) {
+    observe(region);
   }
-  regions.add(el);
-  resize?.observe(el);
-  schedule();
   return () => {
     regions.delete(el);
+    nearby.delete(region);
+    visibility?.unobserve(el);
     resize?.unobserve(el);
     if (regions.size) return;
-    resize?.disconnect();
-    reduce?.removeEventListener("change", schedule);
     window.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", schedule);
-    cancelAnimationFrame(frame);
-    frame = 0;
+    reduce?.removeEventListener("change", updateMotion);
+    updateMotion();
   };
 }

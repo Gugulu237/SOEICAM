@@ -54,8 +54,7 @@
 .y-art img {
   object-fit: fill;
 }
-[data-flavour="unsweetened"] .y-art img,
-[data-flavour="unsweetened"] .y-story-visual > img {
+[data-flavour="unsweetened"] .y-art img {
   filter: hue-rotate(-47deg) saturate(0.7);
 }
 .y-lift {
@@ -497,238 +496,82 @@
   }
 }
 
-/* Vertical, tap-through flavour spot */
-.y-story {
-  position: fixed;
-  inset: 0;
+/* The native dialog keeps keyboard focus and media controls together. */
+html:has(.y-film[open]) {
+  overflow: hidden;
+}
+.y-film {
   margin: auto;
-  width: min(93vw, 430px, 54dvh);
-  height: fit-content;
+  width: min(94vw, 960px, calc((94dvh - 108px) * 16 / 9));
   max-height: 94dvh;
   padding: 0;
-  overflow: hidden;
-  border-radius: 28px;
-  background: var(--ice);
   border: 0;
+  border-radius: 18px;
+  color: white;
+  background: var(--ink);
+  overscroll-behavior: contain;
 }
-.y-story::backdrop {
-  background: #031438b8;
-  backdrop-filter: blur(6px);
+.y-film::backdrop {
+  background: #021529d9;
 }
-.y-story-inner {
-  isolation: isolate;
-  position: relative;
-  aspect-ratio: 9/15;
-  width: 100%;
-  container-type: inline-size;
-  overflow: hidden;
-  touch-action: pan-y pinch-zoom;
-}
-.y-story-visual,
-.y-story-visual > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.y-story[data-flavour] .y-story-visual {
-  background: linear-gradient(180deg, var(--wash), var(--edge));
-}
-.y-story-visual {
-  background: var(--ice);
+.y-film-bar,
+.y-film-product {
   display: flex;
   align-items: center;
-  flex-direction: column;
-  z-index: -1;
-  overflow: hidden;
+  min-height: 52px;
 }
-.y-story-visual > img {
-  object-fit: cover;
-  object-position: 40% center;
-  mask-image: linear-gradient(
-    transparent 15%,
-    black 47%,
-    black 85%,
-    transparent 100%
-  );
-  z-index: -1;
+.y-film-bar {
+  justify-content: space-between;
+  padding-inline: 18px 6px;
+  font: 750 1.1rem var(--font-display);
 }
-.y-story-visual strong,
-.y-story-visual em {
-  line-height: 0.9;
-  font-size: 21cqw;
-  animation: y-pop 0.54s cubic-bezier(0.25, 1.3, 0.4, 1) both;
-}
-.y-story-visual strong {
-  font-size: 19cqw;
-  margin-top: 17%;
-  line-height: 0;
-}
-.y-story-visual strong .yola-logo {
-  width: 1.88em;
-  vertical-align: middle;
-}
-.y-moment {
-  display: flex;
-  align-items: center;
-  gap: 6cqw;
-  flex-direction: column;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-}
-.y-moment .yola-logo {
-  width: 30%;
-}
-.y-moment-photo {
-  width: 100%;
-  aspect-ratio: 1.5;
-  overflow: hidden;
-}
-.y-moment-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  animation: y-kenburns 4.55s ease-out both;
-}
-.y-moment .y-moment-photo + em {
-  font-size: clamp(22px, 9cqw, 44px);
-  color: var(--ink);
-  rotate: -4deg;
-}
-@keyframes y-kenburns {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.055);
-  }
-}
-.y-story-visual em {
-  font-family: var(--font-yola-display);
-  font-style: normal;
-  font-size: 16cqw;
-  color: var(--flavour);
-  rotate: -7deg;
-  animation-delay: 0.18s;
-}
-.y-story-visual em[data-long="true"] {
-  font-size: 15cqw;
-}
-.y-story-pack {
-  position: absolute;
-  left: 50%;
-  top: 36%;
-  height: 51%;
-  translate: -50% 0;
-  aspect-ratio: 3/4;
-  animation: y-pop 0.7s 0.32s cubic-bezier(0.25, 1.24, 0.4, 1) both;
-}
-.y-story-pack img {
-  animation: y-dance 3.8s ease-in-out infinite;
-}
-@keyframes y-dance {
-  0%,
-  100% {
-    rotate: -13deg;
-    scale: 1;
-  }
-  50% {
-    rotate: 13deg;
-    scale: 1.08;
-  }
-}
-.y-story-controls {
-  display: flex;
-  justify-content: end;
-  gap: 8px;
-  padding: 26px 16px 0;
-}
-.y-story-round {
-  border: none;
-  border-radius: 100%;
+.y-film-bar button {
   display: grid;
   place-items: center;
-  background: white;
-  color: var(--ink);
-  height: 38px;
-  width: 38px;
-}
-.y-story-round svg {
-  width: 20px;
-}
-.y-story-track {
-  display: flex;
-  gap: 5px;
-  position: absolute;
-  inset: 0 16px auto;
-}
-.y-story-track button {
-  flex: 1;
-  height: 26px;
-  padding: 0;
-  position: relative;
   border: none;
   background: transparent;
-  overflow: hidden;
+  color: inherit;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
 }
-.y-story-track button::before,
-.y-story-track i {
-  position: absolute;
-  inset: 11px 0 10px;
-  border-radius: 5px;
-  background: white;
-  content: "";
+.y-film video,
+.y-film-error {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #021529;
 }
-.y-story-track button[data-viewed="true"]::before,
-.y-story-track i {
-  background: var(--ink);
+.y-film-error {
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  text-align: center;
 }
-.y-story-track button i {
-  animation: y-time 4.5s linear both;
-  transform-origin: left;
-  animation-duration: 4.5s !important;
+.y-film-error a {
+  text-decoration: underline;
 }
-@keyframes y-time {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-.y-story-inner[data-paused="true"] * {
-  animation-play-state: paused;
-}
-.y-story-inner[data-paused="true"]
-  .y-story-visual
-  :is(strong, em, .y-story-pack) {
-  animation: none;
-}
-.y-story-end {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
+.y-film-product {
+  justify-content: center;
   gap: 6px;
-  bottom: 4%;
-  left: 0;
-  right: 0;
+  padding: 8px 14px;
+  font-size: 0.86rem;
+  font-weight: 750;
+  text-align: center;
 }
-.y-other-story {
-  padding: 9px 4px;
-  font-size: clamp(0.72rem, 3.5cqw, 1rem);
-  font-weight: 800;
-  color: var(--ink);
-  border: 0;
-  background: none;
+.y-film-product svg {
+  flex-shrink: 0;
 }
-.y-story-end .button {
-  font-size: clamp(0.72rem, 3.5cqw, 1rem);
-  padding: 10px 4cqw;
+.y-film :is(button, a):hover {
+  background: #ffffff1f;
+}
+.y-film :focus-visible,
+.y-social-play:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -4px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .y-story-inner .y-story-visual *,
   .y-float,
   .y-lift .y-pack,
   .y-copy .y-taste,
@@ -832,7 +675,7 @@
   position: absolute;
   inset: auto -20% -38% -2%;
   height: 120%;
-  background: url(/brand/effects/milk-arc.png) no-repeat center / contain;
+  background: var(--arc) no-repeat center / contain;
   transform: rotate(-16deg);
 }
 .y-range-packs img {
@@ -987,20 +830,34 @@
 }
 .y-social-play {
   position: absolute;
-  bottom: 16px;
-  left: 16px;
-  padding: 0 0 0 3px;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(12px, 2vw, 22px);
+  background: transparent;
+  border: 0;
+}
+.y-social-play span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 16px;
+  border-radius: 99px;
   background: white;
   color: var(--ink);
-  border: 0;
-  border-radius: 50%;
+  font-size: 0.88rem;
+  font-weight: 800;
   box-shadow: 0 2px 14px #04386830;
 }
-.y-social-play:is(:hover, :focus-visible) {
+.y-social-play time {
+  padding-left: 10px;
+  border-left: 1px solid #809cb3;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.y-social-play:is(:hover, :focus-visible) span {
   color: white;
   background: var(--green);
 }

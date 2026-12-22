@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { brandUrl } from "./BrandImage";
 import { MapPin } from "lucide-react";
 import { loadOutletMap, type GoogleOutletMaps, type OutletMapInstance, type OutletMarker, type MapInfo } from "@/lib/google-outlet-map";
 import { directionsUrl, type Outlet } from "@/lib/outlets";
@@ -59,7 +60,7 @@ export default function OutletMap({ outlets, selected, selectionRevision, onSele
       const tip = document.createElement("span"); tip.className = "outlet-pin-tip";
       const face = document.createElement("span"); face.className = "outlet-pin-face";
       const logo = document.createElement("img");
-      logo.src = "/_next/image?url=%2Fbrand%2Flogos%2Fyola.png&w=128&q=75";
+      logo.src = brandUrl("/brand/logos/yola.png", 96);
       logo.alt = ""; logo.width = 38; logo.height = 38; logo.decoding = "async"; logo.draggable = false;
       const fallback = document.createElement("span");
       fallback.className = "outlet-pin-fallback"; fallback.textContent = "YOLA"; fallback.hidden = true;

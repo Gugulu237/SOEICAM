@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/BrandImage";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -118,7 +118,7 @@ function Header() {
             alt="SOEICAM"
             width={150}
             height={59}
-            priority
+            loading="eager"
           />
         </Link>
         <nav
@@ -135,6 +135,7 @@ function Header() {
             >
               <Link
                 href={go(href)}
+                prefetch={key === "products" ? null : false}
                 className="nav-link"
                 data-active={active(href)}
                 aria-current={pathname === go(href) ? "page" : undefined}
@@ -215,6 +216,7 @@ function Header() {
             </div>
           </div>
           <Link
+            prefetch={false}
             className="header-locator"
             href={go("/find-our-products")}
             aria-label={labels.findProducts}
@@ -267,7 +269,7 @@ function Footer() {
             <Image
               src="/brand/logos/soeicam.png"
               alt="SOEICAM"
-              width={164}
+              width={160}
               height={64}
             />
           </Link>
@@ -288,7 +290,7 @@ function Footer() {
             aria-label={fr ? "Navigation de pied de page" : "Footer navigation"}
           >
             {links.slice(1).map(({ href, key }) => (
-              <Link key={key} href={localizedPath(language, href)}>
+              <Link prefetch={false} key={key} href={localizedPath(language, href)}>
                 {copy.nav[key]}
               </Link>
             ))}

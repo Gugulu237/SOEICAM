@@ -27,8 +27,9 @@ const body = localFont({
   display: "swap",
 });
 
+// French and English subset of Lobster Regular, renamed under the SIL OFL.
 const yolaDisplay = localFont({
-  src: "../../../public/fonts/Lobster-Regular.ttf",
+  src: "../../../public/fonts/YolaScript-Latin.woff2",
   variable: "--font-yola-display",
   weight: "400",
   style: "normal",

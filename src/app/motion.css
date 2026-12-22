@@ -107,10 +107,38 @@
   .yola-tile-art img {
     translate: 0 calc(19% * var(--approach, 0));
     scale: calc(1 - 0.18 * var(--approach, 0));
-    rotate: calc(-12deg * var(--approach, 0));
+    rotate: calc(var(--tilt-in, -12deg) * var(--approach, 0));
   }
   .yola-tile:nth-child(even) .yola-tile-art img {
-    rotate: calc(12deg * var(--approach, 0));
+    --tilt-in: 12deg;
+  }
+  /* Use the stationary card's bounds, leaving the image free to move and
+     keeping its existing hover transform independent of the animation. */
+  @supports (view-timeline-name: --tile) and (animation-timeline: --tile) and
+    (animation-range-end: entry min(100% + 64px, 52dvh)) {
+    .yola-tile-art {
+      overflow: clip;
+      view-timeline-name: --tile;
+    }
+    .yola-tile-art img {
+      animation: yola-tile-enter linear backwards;
+      animation-duration: auto;
+      animation-timeline: --tile;
+      animation-range-start: entry;
+      animation-range-end: entry min(100% + 64px, 52dvh);
+    }
+    @keyframes yola-tile-enter {
+      from {
+        translate: 0 19%;
+        scale: 0.82;
+        rotate: var(--tilt-in, -12deg);
+      }
+      to {
+        translate: 0 0;
+        scale: 1;
+        rotate: 0deg;
+      }
+    }
   }
   :is(.yola-detail-layout, .yola-preview) .yola-stage-arc {
     rotate: calc(-22deg * var(--departure, 0));

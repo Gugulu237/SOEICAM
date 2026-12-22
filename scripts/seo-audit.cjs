@@ -71,9 +71,21 @@ async function main() {
           const file = src.pathname === "/_next/image"
             ? src.searchParams.get("url")
             : src.pathname;
-          if (file?.startsWith("/brand/")) {
+          if (file?.startsWith("/brand/") || file?.startsWith("/yola-media/")) {
             assert(fs.existsSync(path.join(__dirname, "../public", decodeURIComponent(file))), `Missing image: ${file}`);
           }
+          const candidates = image.getAttribute("srcSet") || image.getAttribute("srcset") || "";
+          for (const entry of candidates.split(",")) {
+            const variant = entry.trim().split(/\s+/)[0];
+            if (!variant.startsWith("/yola-media/")) continue;
+            assert(fs.statSync(path.join(__dirname, "../public", variant)).size > 0,
+              `Empty image variant: ${variant}`);
+          }
+        }
+        if (route === "/") {
+          assert(document.querySelector(".y-hero + .y-range + .y-match + .y-social"));
+          assert(document.querySelector('.y-social-play[aria-haspopup="dialog"]'));
+          assert(!document.querySelector('video, link[as="video"]'), "film loads only on demand");
         }
         for (const script of document.querySelectorAll(
           'script[type="application/ld+json"]',

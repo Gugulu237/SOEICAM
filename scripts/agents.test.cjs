@@ -13,7 +13,8 @@ const { serveMcp } = require("../src/lib/mcp-server.ts");
 const { mcpServerCard, legacyMcpCard } = require("../src/lib/mcp-card.ts");
 
 test("removed pricing routes and data stay out of public discovery", async () => {
-  const redirects = await require("../next.config.js").redirects();
+  const config = await require("../next.config.js")(require("next/constants").PHASE_PRODUCTION_SERVER);
+  const redirects = await config.redirects();
   assert(!redirects.some(({ source }) => source === "/pricing"));
   assert.equal(publicPage("/pricing"), null);
   assert.doesNotMatch(JSON.stringify(sitemap()), /\/pricing/);

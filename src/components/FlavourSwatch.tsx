@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/BrandImage";
 import { Check } from "lucide-react";
 import { flavors, type Flavor } from "@/lib/products";
 import { useLanguage } from "./SiteShell";

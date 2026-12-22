@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/BrandImage";
 import { ChefHat, Plus, Store } from "lucide-react";
 import { seo, breadcrumbSchema } from "@/lib/seo";
 import { getPage } from "@/lib/pages";

@@ -2,7 +2,7 @@
 
 import { followScroll } from "./scrollMotion";
 
-import Image from "next/image";
+import Image from "@/components/BrandImage";
 import { Eye, ZoomIn, ZoomOut } from "lucide-react";
 import { useRef, useState } from "react";
 import Link from "./LocalizedLink";
@@ -28,6 +28,7 @@ export default function ProductCard({
     <article className="product-card yola-tile">
       <Link
         href={`/products/${product.slug}`}
+        prefetch={false}
         className="product-card-main"
         aria-label={content.name}
       >
@@ -36,7 +37,7 @@ export default function ProductCard({
             src={product.image}
             alt={content.alt}
             fill
-            sizes="(max-width: 640px) 46vw, (max-width: 980px) 31vw, 300px"
+            sizes="(max-width: 640px) 34vw, (max-width: 980px) 24vw, 205px"
           />
         </div>
         <div className="yola-tile-caption">
@@ -79,13 +80,14 @@ export function PackLineup({ items }: { items: Product[] }) {
         <Link
           key={item.slug}
           href={`/products/${item.slug}`}
+          prefetch={false}
           className="yola-lineup-pack"
         >
           <Image
             src={item.image}
             alt={getProductContent(item, language).alt}
             loading="eager"
-            sizes="(max-width: 640px) 40vw, 270px"
+            sizes="(max-width: 640px) 31vw, 222px"
             fill
           />
         </Link>

@@ -2,16 +2,10 @@
 
 import { followScroll } from "./scrollMotion";
 
-import Image from "next/image";
-import breakPhoto from "../../public/brand/campaign/recre-fraise.webp";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-  type TouchEvent,
-} from "react";
-import { Pause, Play, RotateCcw, X } from "lucide-react";
+import Image from "@/components/BrandImage";
+import { useRef, useState, type PointerEvent, type TouchEvent } from "react";
+import { flushSync } from "react-dom";
+import { ArrowUpRight, Play, X } from "lucide-react";
 import {
   categories,
   flavors,
@@ -105,7 +99,7 @@ export function Brush() {
   );
 }
 
-function Pack({ product, hero = false }: { product: Product; hero?: boolean }) {
+function Pack({ product }: { product: Product }) {
   const { language } = useLanguage();
   return (
     <Image
@@ -114,9 +108,9 @@ function Pack({ product, hero = false }: { product: Product; hero?: boolean }) {
       alt={`YOLA ${flavors[language][product.flavor]} · ${categories[language][product.category]} · ${sizeLabels[product.size]}`}
       width={1086}
       height={1448}
-      sizes="(max-width: 740px) 68vw, (max-width: 1350px) 39vw, 560px"
-      loading={hero ? undefined : "eager"}
-      priority={hero}
+      sizes="(max-width: 740px) 56vw, (max-width: 1350px) 34vw, 490px"
+      preload
+      fetchPriority="high"
       draggable={false}
     />
   );
@@ -152,9 +146,9 @@ function CampaignArt({
         <Image
           src={scene.background}
           fill
-          unoptimized
+          sizes="(max-width: 740px) 100vw, (max-width: 1650px) 65vw, 1200px"
           alt=""
-          priority
+          loading="eager"
           draggable={false}
         />
       </div>
@@ -174,265 +168,144 @@ function CampaignArt({
         }
       >
         <span className="y-float" key={scene.product.slug}>
-          <Pack product={scene.product} hero />
+          <Pack product={scene.product} />
         </span>
       </button>
     </div>
   );
 }
 
+const breakPhoto = "/brand/campaign/recre-fraise.webp";
 const breakPhotoAlt = {
   fr: "Deux enfants lèvent chacun une bouteille de yaourt à boire YOLA Fraise à la récréation.",
   en: "Two children raise their bottles of YOLA strawberry drinking yogurt at break time.",
 };
 
-// The school-break story keeps the same product order as the hero.
-function storyFrames() {
-  const packs = scenes.map((scene) => ({
-    scene,
-    photo: null,
-  }));
-  return [
-    {
-      scene: null,
-      photo: {
-        img: breakPhoto,
-        alt: breakPhotoAlt,
-        fr: "C’est la récré !",
-        en: "Break time!",
-        href: "/products/drinkable-strawberry-330g",
-      },
-    },
-    packs[0],
-    {
-      scene: null,
-      photo: {
-        img: "/brand/campaign/cuillere.webp",
-        alt: {
-          fr: "Une fille déguste un yaourt brassé YOLA Fraise à la cuillère.",
-          en: "A girl enjoys a spoonful of YOLA strawberry stirred yogurt.",
-        },
-        fr: "À la cuillère",
-        en: "By the spoonful",
-        href: "/products/stirred-strawberry-500g",
-      },
-    },
-    packs[1],
-    packs[2],
-    {
-      scene: null,
-      photo: {
-        img: "/brand/campaign/bouteille.webp",
-        alt: {
-          fr: "Un garçon boit un YOLA Fraise sur le terrain de football.",
-          en: "A boy drinks YOLA strawberry yogurt at the football pitch.",
-        },
-        fr: "Une gorgée de fraîcheur",
-        en: "A refreshing sip",
-        href: "/products/drinkable-strawberry-330g",
-      },
-    },
-    packs[3],
-    packs[4],
-  ];
-}
-
-// A self-contained, silent, vertical spot. The clock only runs while it is visible.
-function Story({ close }: { close: () => void }) {
-  const { language, copy } = useLanguage();
-  const fr = language === "fr";
-  const modal = useRef<HTMLDialogElement>(null);
-  const frames = storyFrames();
-  const [current, setCurrent] = useState(0);
-  const [paused, setPaused] = useState(
-    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  const [done, setDone] = useState(false);
-  const { scene, photo } = frames[current];
-  const label = scene
-    ? flavors[language][scene.product.flavor]
-    : photo[language];
-  const select = (index: number) => {
-    setDone(false);
-    setCurrent((index + frames.length) % frames.length);
-  };
-  const advance = (step: number) => select(current + step);
-  const swipe = useSwipe(advance);
-  useEffect(() => {
-    const dialog = modal.current!;
-    const trigger = document.activeElement;
-    const old = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialog.showModal();
-    const visibility = () => {
-      if (document.hidden) setPaused(true);
-    };
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      document.removeEventListener("visibilitychange", visibility);
-      dialog.close();
-      document.body.style.overflow = old;
-      if (trigger instanceof HTMLElement && trigger.isConnected)
-        trigger.focus({ preventScroll: true });
-    };
-  }, []);
-  function playPause() {
-    if (done) {
-      setCurrent(0);
-      setDone(false);
-      setPaused(false);
-    } else setPaused((p) => !p);
-  }
-  const toggle = done
-    ? fr
-      ? "Revoir"
-      : "Replay"
-    : paused
-      ? fr
-        ? "Lire"
-        : "Play"
-      : "Pause";
-  return (
-    <dialog
-      ref={modal}
-      className="y-story"
-      data-flavour={scene?.product.flavor}
-      aria-label={fr ? "Les saveurs YOLA" : "The flavours of YOLA"}
-      onCancel={close}
-      onClick={(event) => {
-        if (event.target === modal.current) close();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight") advance(1);
-        if (e.key === "ArrowLeft") advance(-1);
-      }}
-    >
-      <div className="y-story-inner" data-paused={paused || done} {...swipe}>
-        <div className="y-story-visual" key={current} aria-live="polite">
-          {scene ? (
-            <>
-              <Image
-                src={scene.background}
-                alt=""
-                fill
-                unoptimized
-                loading="eager"
-              />
-              <strong>
-                <YolaLogo />
-              </strong>
-              <em data-long={label.length > 8}>{label}</em>
-              <div className="y-story-pack">
-                <Pack product={scene.product} />
-              </div>
-            </>
-          ) : (
-            <div className="y-moment">
-              <YolaLogo />
-              <div className="y-moment-photo">
-                <Image
-                  src={photo.img}
-                  alt={photo.alt[language]}
-                  width={900}
-                  height={600}
-                  sizes="460px"
-                  loading="eager"
-                />
-              </div>
-              <em>{label}</em>
-            </div>
-          )}
-        </div>
-        <div className="y-story-controls">
-          <div className="y-story-track">
-            {frames.map((item, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => select(i)}
-                aria-label={
-                  item.scene
-                    ? flavors[language][item.scene.product.flavor]
-                    : item.photo[language]
-                }
-                aria-current={current === i ? "step" : undefined}
-                data-viewed={i < current || done}
-              >
-                {i === current && !done && (
-                  <i
-                    key={current}
-                    onAnimationEnd={() => {
-                      if (i === frames.length - 1) setDone(true);
-                      else advance(1);
-                    }}
-                  />
-                )}
-              </button>
-            ))}
-          </div>
-          <button
-            className="y-story-round"
-            type="button"
-            aria-label={toggle}
-            onClick={playPause}
-          >
-            {done ? <RotateCcw /> : paused ? <Play /> : <Pause />}
-          </button>
-          <button
-            className="y-story-round"
-            type="button"
-            aria-label={copy.common.close}
-            onClick={close}
-          >
-            <X />
-          </button>
-        </div>
-        <div className="y-story-end">
-          <button
-            className="y-other-story"
-            type="button"
-            onClick={() => advance(-1)}
-          >
-            {copy.common.prev}
-          </button>
-          <Link
-            href={scene ? "/products/" + scene.product.slug : photo.href}
-            className="button button-primary"
-            onClick={close}
-          >
-            {copy.common.viewProduct}
-          </Link>
-          <button
-            className="y-other-story"
-            type="button"
-            onClick={() => advance(1)}
-          >
-            {copy.common.next}
-          </button>
-        </div>
-      </div>
-    </dialog>
-  );
-}
+const film = "/films/la-pause-yola-v1.mp4";
 
 export function BreakPhoto() {
-  const { language } = useLanguage();
+  const { language, copy } = useLanguage();
+  const fr = language === "fr";
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const title = fr ? "La pause YOLA" : "The YOLA break";
+  const download = fr ? "Télécharger le film" : "Download video";
+
+  function play() {
+    // Mount the media only on demand, still inside the tap for iOS playback.
+    flushSync(() => setOpen(true));
+    dialog.current?.showModal();
+    // If the browser requires a second tap, leave the native controls available.
+    video.current?.play().catch(() => {});
+  }
+  function close() {
+    dialog.current?.close();
+  }
+
   return (
     <div className="y-social-pic">
-      <Image src={breakPhoto} alt={breakPhotoAlt[language]} fill unoptimized />
+      <Image
+        src={breakPhoto}
+        alt={breakPhotoAlt[language]}
+        fill
+        sizes="(max-width: 820px) 92vw, (max-width: 1300px) 51vw, 690px"
+        fetchPriority="low"
+      />
       <button
+        ref={trigger}
         type="button"
         className="y-social-play"
         aria-haspopup="dialog"
-        aria-label={
-          language === "fr" ? "Regarder La pause YOLA" : "Watch the YOLA break"
-        }
-        onClick={() => setOpen(true)}
+        aria-label={fr ? "Regarder La pause YOLA" : "Watch the YOLA break"}
+        aria-description={fr ? "20 secondes" : "20 seconds"}
+        onClick={play}
       >
-        <Play size={19} fill="currentColor" aria-hidden />
+        <span>
+          <Play size={17} fill="currentColor" aria-hidden />
+          {fr ? "Regarder" : "Watch"}
+          <time dateTime="PT20S">0:20</time>
+        </span>
       </button>
-      {open && <Story close={() => setOpen(false)} />}
+      {open && (
+        <dialog
+          ref={dialog}
+          className="y-film"
+          aria-label={title}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) close();
+          }}
+          onClose={() => {
+            video.current?.pause();
+            setOpen(false);
+            setFailed(false);
+            trigger.current?.focus({ preventScroll: true });
+          }}
+        >
+          <div className="y-film-bar">
+            <strong>{title}</strong>
+            <button
+              type="button"
+              aria-label={copy.common.close}
+              onClick={close}
+            >
+              <X size={22} aria-hidden />
+            </button>
+          </div>
+          {failed ? (
+            <div role="alert" className="y-film-error">
+              {fr
+                ? "La vidéo n’a pas pu être lue."
+                : "The video couldn’t play."}
+              <a href={film} download>
+                {download}
+              </a>
+            </div>
+          ) : (
+            <video
+              ref={video}
+              src={film}
+              aria-label={title}
+              width="1280"
+              height="720"
+              controls
+              playsInline
+              preload="none"
+              onError={() => setFailed(true)}
+            >
+              <track
+                kind="captions"
+                srcLang="fr"
+                label="Français"
+                src="/films/la-pause-yola-fr.vtt"
+              />
+              <track
+                kind="subtitles"
+                srcLang="en"
+                label="English"
+                src="/films/la-pause-yola-en.vtt"
+                default={!fr}
+              />
+              <a href={film} download>
+                {download}
+              </a>
+            </video>
+          )}
+          <Link
+            className="y-film-product"
+            href="/products/drinkable-strawberry-330g"
+            prefetch={false}
+            onClick={close}
+          >
+            {fr
+              ? "Découvrir YOLA Fraise à boire"
+              : "Explore YOLA Strawberry drinking yogurt"}
+            <ArrowUpRight size={17} aria-hidden />
+          </Link>
+        </dialog>
+      )}
     </div>
   );
 }

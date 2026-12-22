@@ -2,9 +2,9 @@
 
 import { followScroll } from "./scrollMotion";
 
-import Image from "next/image";
+import Image, { brandUrl } from "@/components/BrandImage";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Dices, Music2, Plus } from "lucide-react";
 import {
   products,
@@ -78,14 +78,22 @@ function RangeLinks() {
                 {copy.common.discover}
               </span>
             </div>
-            <div className="y-range-packs" aria-hidden="true">
+            <div
+              className="y-range-packs"
+              aria-hidden="true"
+              style={
+                {
+                  "--arc": `url(${brandUrl("/brand/effects/milk-arc.png", 640)})`,
+                } as CSSProperties
+              }
+            >
               {packs.map((slug) => (
                 <Image
                   src={products.find((p) => p.slug === slug)!.image}
                   alt=""
                   key={slug}
                   fill
-                  sizes="(max-width: 740px) 51vw, (max-width: 1360px) 26vw, 337px"
+                  sizes="(max-width: 740px) 36vw, (max-width: 1360px) 16vw, 206px"
                 />
               ))}
             </div>
@@ -204,6 +212,7 @@ function Match() {
         >
           <Image
             className="y-match-splash"
+            sizes="(max-width: 740px) 80vw, 500px"
             src="/brand/effects/milk-arc.png"
             width={550}
             height={360}
@@ -215,7 +224,7 @@ function Match() {
             key={pick.slug}
             width={280}
             height={373}
-            sizes="(max-width: 650px) 50vw, 300px"
+            sizes="(max-width: 650px) 40vw, 238px"
             alt={result.alt}
           />
           <span className="y-match-name" aria-live="polite">
